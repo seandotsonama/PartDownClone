@@ -1,0 +1,13 @@
+partdown 2
+part "R1 carriage" {
+  material "Steel"
+  color "#FFBF10"
+  sketch body_plan on xy {
+    body1 = rect(960, 1100, center: [0, 0], corner: 16)
+  }
+  body = extrude(body_plan, 130)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 5)
+  frame guide = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame robot_base = place(origin: [0, 0, 130], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

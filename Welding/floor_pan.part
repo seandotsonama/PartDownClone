@@ -1,0 +1,117 @@
+partdown 2
+part "FP01 • Floor pan with pressed bays" {
+  material "Zinc coated sheet"
+  color "#BFC9CE"
+  param width: length = 1140 "Pan width, estimated mm"
+  param span: length = 1660 "Overall length, estimated mm"
+  param pitch: length = 460 "Crossmember center spacing, estimated mm"
+  sketch shell_plan on xy {
+    shell1 = rect(width, span, center: [0, 0], corner: 46)
+  }
+  shell = extrude(shell_plan, 6)
+  frame datum = place(origin: [0, 0, 6], z: [0, 0, 1], x: [1, 0, 0])
+  sketch fold_plan on datum {
+    fold1 = rect(17, 320, center: [-(width / 2 - 15), -pitch / 2], corner: 6)
+    fold2 = rect(17, 320, center: [-(width / 2 - 15), pitch / 2], corner: 6)
+    fold3 = rect(17, 320, center: [(width / 2 - 15), -pitch / 2], corner: 6)
+    fold4 = rect(17, 320, center: [(width / 2 - 15), pitch / 2], corner: 6)
+    fold5 = rect(width - 154, 20, center: [0, -(span / 2 - 20)], corner: 7)
+    fold6 = rect(width - 154, 20, center: [0, (span / 2 - 20)], corner: 7)
+    region = fold1 + fold2 + fold3 + fold4 + fold5 + fold6
+  }
+  fold = extrude(fold_plan, 15)
+  sketch tunnel_plan on datum {
+    tunnel1 = rect(162, 215, center: [0, -pitch / 2], corner: 23)
+    tunnel2 = rect(162, 215, center: [0, pitch / 2], corner: 23)
+    tunnel3 = rect(162, 215, center: [0, pitch + 235], corner: 23)
+    tunnel4 = rect(162, 215, center: [0, -pitch - 235], corner: 23)
+    region = tunnel1 + tunnel2 + tunnel3 + tunnel4
+  }
+  tunnel = extrude(tunnel_plan, 38)
+  frame crown = place(origin: [0, 0, 44], z: [0, 0, 1], x: [1, 0, 0])
+  sketch access_plan on crown {
+    access1 = rect(98, 132, center: [0, pitch / 2], corner: 14)
+  }
+  access = cut(access_plan)
+  sketch pressings_plan on datum {
+    pressings1 = rect(242, 158, center: [-260, -pitch / 2], corner: 21)
+    pressings2 = rect(242, 158, center: [-260, pitch / 2], corner: 21)
+    pressings3 = rect(242, 158, center: [-260, pitch + 235], corner: 21)
+    pressings4 = rect(242, 158, center: [-260, -pitch - 235], corner: 21)
+    pressings5 = rect(242, 158, center: [260, -pitch / 2], corner: 21)
+    pressings6 = rect(242, 158, center: [260, pitch / 2], corner: 21)
+    pressings7 = rect(242, 158, center: [260, pitch + 235], corner: 21)
+    pressings8 = rect(242, 158, center: [260, -pitch - 235], corner: 21)
+    region = pressings1 + pressings2 + pressings3 + pressings4 + pressings5 + pressings6 + pressings7 + pressings8
+  }
+  pressings = cut(pressings_plan, depth: 3)
+  frame well = place(origin: [0, 0, 3], z: [0, 0, 1], x: [1, 0, 0])
+  sketch ribs_plan on well {
+    ribs1 = rect(13, 115, center: [-318, -pitch / 2], corner: 6)
+    ribs2 = rect(13, 115, center: [-318, pitch / 2], corner: 6)
+    ribs3 = rect(13, 115, center: [-318, pitch + 235], corner: 6)
+    ribs4 = rect(13, 115, center: [-318, -pitch - 235], corner: 6)
+    ribs5 = rect(13, 115, center: [-282, -pitch / 2], corner: 6)
+    ribs6 = rect(13, 115, center: [-282, pitch / 2], corner: 6)
+    ribs7 = rect(13, 115, center: [-282, pitch + 235], corner: 6)
+    ribs8 = rect(13, 115, center: [-282, -pitch - 235], corner: 6)
+    ribs9 = rect(13, 115, center: [-246, -pitch / 2], corner: 6)
+    ribs10 = rect(13, 115, center: [-246, pitch / 2], corner: 6)
+    ribs11 = rect(13, 115, center: [-246, pitch + 235], corner: 6)
+    ribs12 = rect(13, 115, center: [-246, -pitch - 235], corner: 6)
+    ribs13 = rect(13, 115, center: [-210, -pitch / 2], corner: 6)
+    ribs14 = rect(13, 115, center: [-210, pitch / 2], corner: 6)
+    ribs15 = rect(13, 115, center: [-210, pitch + 235], corner: 6)
+    ribs16 = rect(13, 115, center: [-210, -pitch - 235], corner: 6)
+    ribs17 = rect(13, 115, center: [-174, -pitch / 2], corner: 6)
+    ribs18 = rect(13, 115, center: [-174, pitch / 2], corner: 6)
+    ribs19 = rect(13, 115, center: [-174, pitch + 235], corner: 6)
+    ribs20 = rect(13, 115, center: [-174, -pitch - 235], corner: 6)
+    ribs21 = rect(13, 115, center: [174, -pitch / 2], corner: 6)
+    ribs22 = rect(13, 115, center: [174, pitch / 2], corner: 6)
+    ribs23 = rect(13, 115, center: [174, pitch + 235], corner: 6)
+    ribs24 = rect(13, 115, center: [174, -pitch - 235], corner: 6)
+    ribs25 = rect(13, 115, center: [210, -pitch / 2], corner: 6)
+    ribs26 = rect(13, 115, center: [210, pitch / 2], corner: 6)
+    ribs27 = rect(13, 115, center: [210, pitch + 235], corner: 6)
+    ribs28 = rect(13, 115, center: [210, -pitch - 235], corner: 6)
+    ribs29 = rect(13, 115, center: [246, -pitch / 2], corner: 6)
+    ribs30 = rect(13, 115, center: [246, pitch / 2], corner: 6)
+    ribs31 = rect(13, 115, center: [246, pitch + 235], corner: 6)
+    ribs32 = rect(13, 115, center: [246, -pitch - 235], corner: 6)
+    ribs33 = rect(13, 115, center: [282, -pitch / 2], corner: 6)
+    ribs34 = rect(13, 115, center: [282, pitch / 2], corner: 6)
+    ribs35 = rect(13, 115, center: [282, pitch + 235], corner: 6)
+    ribs36 = rect(13, 115, center: [282, -pitch - 235], corner: 6)
+    ribs37 = rect(13, 115, center: [318, -pitch / 2], corner: 6)
+    ribs38 = rect(13, 115, center: [318, pitch / 2], corner: 6)
+    ribs39 = rect(13, 115, center: [318, pitch + 235], corner: 6)
+    ribs40 = rect(13, 115, center: [318, -pitch - 235], corner: 6)
+    region = ribs1 + ribs2 + ribs3 + ribs4 + ribs5 + ribs6 + ribs7 + ribs8 + ribs9 + ribs10 + ribs11 + ribs12 + ribs13 + ribs14 + ribs15 + ribs16 + ribs17 + ribs18 + ribs19 + ribs20 + ribs21 + ribs22 + ribs23 + ribs24 + ribs25 + ribs26 + ribs27 + ribs28 + ribs29 + ribs30 + ribs31 + ribs32 + ribs33 + ribs34 + ribs35 + ribs36 + ribs37 + ribs38 + ribs39 + ribs40
+  }
+  ribs = extrude(ribs_plan, 8)
+  pilots = hole(datum, at: grid(center: [0, 0], count: [2, 4], step: [width - 148, pitch]), d: 34)
+  fixings = hole(datum, at: grid(center: [0, 0], count: [6, 2], step: [174, span - 130]), d: 11)
+  frame underside = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  sketch underside_bays_plan on underside {
+    underside_bays1 = rect(209, 135, center: [-260, -pitch / 2], corner: 20)
+    underside_bays2 = rect(209, 135, center: [-260, pitch / 2], corner: 20)
+    underside_bays3 = rect(209, 135, center: [-260, pitch + 235], corner: 20)
+    underside_bays4 = rect(209, 135, center: [-260, -pitch - 235], corner: 20)
+    underside_bays5 = rect(209, 135, center: [260, -pitch / 2], corner: 20)
+    underside_bays6 = rect(209, 135, center: [260, pitch / 2], corner: 20)
+    underside_bays7 = rect(209, 135, center: [260, pitch + 235], corner: 20)
+    underside_bays8 = rect(209, 135, center: [260, -pitch - 235], corner: 20)
+    region = underside_bays1 + underside_bays2 + underside_bays3 + underside_bays4 + underside_bays5 + underside_bays6 + underside_bays7 + underside_bays8
+  }
+  underside_bays = cut(underside_bays_plan, depth: 1.6)
+  sketch draws_plan on underside {
+    draws1 = rect(136, 182, center: [0, -pitch / 2], corner: 16)
+    draws2 = rect(136, 182, center: [0, pitch / 2], corner: 16)
+    draws3 = rect(136, 182, center: [0, pitch + 235], corner: 16)
+    draws4 = rect(136, 182, center: [0, -pitch - 235], corner: 16)
+    region = draws1 + draws2 + draws3 + draws4
+  }
+  draws = cut(draws_plan, depth: 27)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

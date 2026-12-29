@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partdown 3D</title>
+<style>
+*{box-sizing:border-box}
+body{color:#172e36;background:#edf2f3;font:14px system-ui,sans-serif;margin:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+header,footer{padding:16px clamp(14px,4vw,56px)}
+header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1{font-size:clamp(21px,3vw,32px);letter-spacing:-.04em;margin:0}
+small,label{font-size:11px;font-weight:750;letter-spacing:.12em;color:#20766c;text-transform:uppercase}
+button,select{font:inherit;font-weight:600;border:none;background:white;color:inherit;padding:9px 14px;border-radius:8px;cursor:pointer}
+button:hover,select:hover{box-shadow:0 0 0 2px #62968f}
+main{min-height:0;overflow:hidden;position:relative}
+canvas{display:block;outline:none}
+footer{background:#fff;border-top:1px solid #dae2e5}
+footer button,footer select{background:#edf2f3}
+#toggle{background:#113840;color:white;min-width:84px}
+#phase{font-size:19px;font-weight:700;letter-spacing:-.03em}
+#metric,#clock{font-variant-numeric:tabular-nums}
+#metric{color:#126c65;font-weight:650}
+#seek{width:100%;accent-color:#008477;cursor:pointer;margin:12px 0}
+#chapters{display:flex;gap:6px;overflow:auto;scrollbar-width:thin}
+#chapters button{padding:7px 10px;font-size:12px;white-space:nowrap}
+#chapters .current{color:#fff;background:#007b70}
+dialog{border:0;border-radius:16px;background:#f9fbfc;color:#15313c;width:min(90vw,840px);padding:20px}
+dialog::backdrop{background:#13272db0}
+dialog select{max-width:70%}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:60vh;overflow:auto;line-height:1.5}
+@media(max-width:620px){header,footer{padding:10px 14px}header,nav,.row{gap:6px}button,select{padding:7px 10px;font-size:13px}#phase{font-size:16px}#metric,#clock{font-size:12px}#seek{margin:8px 0}#toggle{min-width:62px}}
+</style>
+</head>
+<body>
+<header><div><small>Partdown &nbsp; / &nbsp; 3D study</small><h1 id="name">Loading model…</h1></div><nav><select id="angle" aria-label="Camera"></select><button id="fit">Fit view</button><button id="source">CAD source</button></nav></header>
+<main id="stage"></main>
+<footer>
+<div class="row"><div id="phase">Preparing geometry</div><div id="metric"></div></div>
+<input id="seek" aria-label="Time in simulation seconds" type="range" min="0" step="any" value="0">
+<div class="row"><nav><button id="toggle">Play</button><button id="reset">Reset</button><select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option></select></nav><span id="clock"></span></div>
+<div style="height:10px"></div><div id="chapters"></div>
+</footer>
+<dialog id="dialog"><div class="row"><select id="file" aria-label="Source file"></select><button id="close">Close</button></div><pre id="code"></pre></dialog>
+<script id="payload" type="text/plain">__DATA__</script>
+<script>window.addEventListener('error',event=>{document.getElementById('phase').textContent=event.message})</script>
+<script>__APP__</script>
+</body>
+</html>

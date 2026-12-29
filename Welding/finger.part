@@ -1,0 +1,13 @@
+partdown 2
+part "Pneumatic jaw" {
+  material "Steel"
+  color "#FFBF10"
+  sketch body_plan on xy {
+    body1 = rect(35, 16, center: [0, 0], corner: 2)
+  }
+  body = extrude(body_plan, 48)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 1)
+  frame contact = place(origin: [0, -8, 24], z: [0, 0, 1], x: [1, 0, 0])
+  frame travel = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,25 @@
+partdown 2
+part "Vacuum bellows and spring stem" {
+  material "Nitrile and steel"
+  color "#19242F"
+  param drop: length = 245 "Loaded face offset, estimated mm"
+  sketch skirt_plan on xy {
+    skirt1 = circle(d: 76)
+  }
+  skirt = extrude(skirt_plan, 8)
+  sketch neck_plan on skirt.top {
+    neck1 = circle(d: 51)
+  }
+  neck = extrude(neck_plan, 19)
+  sketch ring_plan on neck.top {
+    ring1 = circle(d: 67)
+  }
+  ring = extrude(ring_plan, 7)
+  sketch shank_plan on ring.top {
+    shank1 = circle(d: 19)
+  }
+  shank = extrude(shank_plan, drop - 59)
+  frame cup_center = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame seat = place(origin: [0, 0, drop - 25], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Swing clamp lever" {
+  material "Steel"
+  color "#8795A2"
+  sketch body_plan on xy {
+    body1 = slot(from: [0, 0], to: [0, 170], width: 56, end_width: 42)
+  }
+  body = extrude(body_plan, 36)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame pivot = place(origin: [0, 0, 18], z: [1, 0, 0], x: [0, 1, 0])
+  frame nose = place(origin: [0, 170, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,95 @@
+{
+  "assembly": "floor_cell.asm",
+  "compiler": "PartUp 0.2.19",
+  "schedule": "motion_schedule.json",
+  "weld_map": "weld_map.csv",
+  "robot_samples": "joint_samples.csv",
+  "source": "https://www.linkedin.com/posts/virtualcommissioning-digitaltwin-industrialautomation-ugcPost-7543277707602862081-uJDD/",
+  "scope": "Local standalone concept. The Partdown master is a static station layout with robot mounts. The separate HTML viewer adds native-scale robot arms, rail and guns plus enclosure, dressing and plant details. Rebuilding STEP alone does not update the viewer.",
+  "equipment": [
+    {
+      "name": "ABB IRB 6640",
+      "source": "https://github.com/ros-industrial/abb/tree/45f4769d826cf3ac62a65495f2db67b78b0c81df/abb_irb6640_support",
+      "version": "1.5.0 at 45f4769d826cf3ac62a65495f2db67b78b0c81df",
+      "license": "Apache-2.0",
+      "attribution": "Dan Solomon and Levi Armstrong, SwRI. ROS-Industrial.",
+      "modifications_in_viewer": "DAE vertex buffers at native metre scale. Link frames from irb6640_185_280_macro.xacro. White material override, badges, dress cables and motion added.",
+      "verification": "Selected proxy for all six arms. Joint positions, velocity and flange transforms sampled over one cycle. Payload, controller and full swept clearances unverified.",
+      "files": {
+        "Equipment/ABB IRB 6640/CMakeLists.txt": "082e78cc773905d8ea7fe48f1e5ae27dce48691feecdcfe1f86552c4d2031f6e",
+        "Equipment/ABB IRB 6640/LICENSE": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+        "Equipment/ABB IRB 6640/package.xml": "56c72dd162f29c9042119de9ded22ce231624a410b901afa2268e586d7b8f26f",
+        "Equipment/ABB IRB 6640/CHANGELOG.rst": "66532fd9782375bd4951173029ce16b97ce5dc47a0ddaa69fcd600f17d097aee",
+        "Equipment/ABB IRB 6640/config/joint_names_irb6640_185_280.yaml": "bb8e406c9024e7cadb862b892b25947ee0f947d7b0fd06e5f9b9141cd8b6b527",
+        "Equipment/ABB IRB 6640/urdf/irb6640_185_280_macro.xacro": "d07245f3328dddb8d1f82ad40c9271181f5694a8315f8df2d03281777ca75655",
+        "Equipment/ABB IRB 6640/urdf/irb6640_185_280.xacro": "bcd087423592b7e72d68b1874e1109dfbee871302d55283faca074053ae13b37",
+        "Equipment/ABB IRB 6640/launch/robot_state_visualize_irb6640_185_280.launch": "b2775239c9f07b03f6fd5192ffb9ca37eae1f970c15f0e464a01af059579a155",
+        "Equipment/ABB IRB 6640/launch/test_irb6640_185_280.launch": "822c75a05b3636a744eac3afabf8aff7b41d981008fbd7079b61fb80cca49411",
+        "Equipment/ABB IRB 6640/launch/robot_interface_download_irb6640_185_280.launch": "82670fc7604f01fd4a5a75d43e4efef33c7af1f6479d65b10a842c1cdf859b68",
+        "Equipment/ABB IRB 6640/launch/load_irb6640_185_280.launch": "3755b49b2e49528829aa0442aa6346aebed4e55e1406ec74cd046dfdb0cb9a3d",
+        "Equipment/ABB IRB 6640/tests/roslaunch_test.xml": "cf36b91f05747d19e64a6411192e86259cd69ce0a6bd7bda65715f26e84ed0fd",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/link_1.dae": "bf77b1245b11820e2c580e0f471aa797d77f895f168de1ff3aceb524170c65ed",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/link_2.dae": "dde62ad6e467ac7914926993f5e50eca0514ff95027927e1721ff1d44485c4cb",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/link_3.dae": "783167d807bf50d150e51b42ff58b91e2dfd25b1a0ebd542d6d0ea7535c0d9c7",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/link_6.dae": "52e394a13d0ba22a0132f5128be8bff333eb91a30b6c35409348727f65e942ee",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/link_4.dae": "0b6c428809b8b3d18c5c85ba87a0ad5f99e8ab71a2881a4de730362ccbdb5466",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/link_5.dae": "426d9146916b2d6174d7703d490b75ec7ffc8d7c19edee0d571fb6b3106ae555",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/cylinder_link.dae": "e68f16013e8a3624f160370a634248bd8ea34cbc1eab8916202c741b73a3bad4",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/base_link.dae": "984ef66119b0fc214edad01c8caf2e0ffe450511432e07de7c3085f22ef96600",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/visual/piston_link.dae": "154cc11149b264f5b30a869c75b34a43f4be24683155331acb99498b9a492151",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/piston_link.stl": "8e729e4f9a52acc96ec9c0d6fbc9bf00014e9aef6123867e9e99332717bbd09a",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/link_6.stl": "46a8aa4368402b29d4153ed26efe349aaf466c60afd69b5801eb3ed1e3cba0fc",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/link_5.stl": "0ef023aa574e3a732b213d917d537350aa7323f1b0b5a5273734430413ac3b19",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/link_4.stl": "c3a5b5c8ff39e7f0ae5016358382a649735d3bb1fd010ecf2c05bd007d76c19a",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/link_1.stl": "d04101c9f876cbee52fd7b2e54587db8f2e2a9d8f36e4306cc7fce1eae0c0dc4",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/link_3.stl": "768f3a888654208de3cf70fd1518407c5db78b87ef6dbcc89e45c669231afa19",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/link_2.stl": "042ff10675aa6ad5d15fe075e08eec274be5d23bd8bd9bb3c1d90a6c83f37b94",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/cylinder_link.stl": "6b4dabb7f9d4dee25b68ed173c5d95b212e579c6b966bafa564a95dd23bdff32",
+        "Equipment/ABB IRB 6640/meshes/irb6640_185_280/collision/base_link.stl": "d17a9d29d1b7c25f8ebf20dda823cf0217e690e53224a6db973a20225dcddbdb"
+      }
+    },
+    {
+      "name": "Robot servo spot weld gun",
+      "source": "https://huggingface.co/datasets/alaaeldakrory/fabkit/blob/acd04b42c2f3af2c60936807f629c4c7f52a3731/assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_large.glb",
+      "version": "1.0.0 at acd04b42c2f3af2c60936807f629c4c7f52a3731",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "\"Robot servo spot weld gun\" by FabKit, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+      "modifications_in_viewer": "Native metric GLB. Converted for browser playback and recolored. Maintenance stand removed. Cooled electrode services rerouted. Flange adapter and time-dependent electrode closure added.",
+      "verification": "500 mm throat variant. Lower and upper electrode contacts checked against 60 spot locations, 139 mm stroke within the 148.5 mm limit. No weld physics.",
+      "files": {
+        "Equipment/Robot servo spot weld gun/kit_robot_servo_spot_weld_gun.json": "4fcf52613cc13e798ed8e3efae26b064cf92dc46d2709e04eb8025bbbf3dfe3f",
+        "Equipment/Robot servo spot weld gun/kit_robot_servo_spot_weld_gun_large.glb": "b934cf3cb02ab5cc610c112cff20eddc5f9f017af625030acec24c7e9747b969"
+      }
+    },
+    {
+      "name": "Robot 7th-axis linear track",
+      "source": "https://huggingface.co/datasets/alaaeldakrory/fabkit/blob/acd04b42c2f3af2c60936807f629c4c7f52a3731/assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_default.glb",
+      "version": "1.1.0 at acd04b42c2f3af2c60936807f629c4c7f52a3731",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "\"Robot 7th-axis linear track\" by FabKit, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+      "modifications_in_viewer": "Native metric GLB. Converted for browser playback and recolored. Carriage drives a modeled folding chain. Robot adapter plate added.",
+      "verification": "6 m carriage travel range checked.",
+      "files": {
+        "Equipment/Robot 7th-axis linear track/robot_7th_axis_linear_track.json": "6bbfa02e96cdfa9ea75334a22f776ee1d77d7ee117a894d78c0e8095139bfdb2",
+        "Equipment/Robot 7th-axis linear track/robot_7th_axis_linear_track_default.glb": "7b9dd94b19186d4c2415071b7195989ba618f68aa6c4af90e47af8aea6998e84"
+      }
+    },
+    {
+      "name": "Guarding",
+      "source": "https://github.com/seandotsonama/Automatika-Sim-V4/tree/70e832f9/app/public/components/guarding",
+      "version": "Local Automatika SIM V4 70e832f9",
+      "license": "License and attribution bundled with local models",
+      "attribution": "Automatika SIM guarding library. Original source information included.",
+      "modifications_in_viewer": "2 m posts and 1 m or 1.3 m wide meshes repeated without scaling.",
+      "verification": "Native guard dimensions verified. Perimeter is conceptual.",
+      "files": {
+        "Equipment/Guarding/post-2000.glb": "895bd2d3dad19bce85a211f083751f7b5af5f71b0ba56939264b135b1c20ed05",
+        "Equipment/Guarding/mesh-1000x2000.glb": "2d1e029ab0d187cbfb2b4ebcfaf2f5a19f206087a068cb2c2a2b4591c33c9311",
+        "Equipment/Guarding/mesh-1300x2000.glb": "c0d669fc6fb90eefd892e55993c1676d74ab2d892d14448caf5afeaad3e019ed",
+        "Equipment/Guarding/LICENSE.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+        "Equipment/Guarding/MODIFICATIONS.txt": "16114f8f801d8e3e6561fda4105304ca6c27ecd8513b8404a61b38d04d5b1d19",
+        "Equipment/Guarding/ATTRIBUTION.txt": "32edb45fe2b299dc5051b272e7b26333f7a314e91d7d70a6f7d8bbff0e23b8cb"
+      }
+    }
+  ]
+}

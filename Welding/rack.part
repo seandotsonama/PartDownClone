@@ -1,0 +1,14 @@
+partdown 2
+part "Slotted pan rack plinth" {
+  material "Steel"
+  color "#268653"
+  param width: length = 1140 "Pan width, estimated mm"
+  param span: length = 1660 "Overall length, estimated mm"
+  sketch body_plan on xy {
+    body1 = rect(width + 280, 950, center: [0, 0], corner: 12) - rect(width - 140, 610, center: [0, 0], corner: 5)
+  }
+  body = extrude(body_plan, 385)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame slot = place(origin: [0, -395, span / 2 + 430], z: [0, -1, 0], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

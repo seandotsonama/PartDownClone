@@ -1,0 +1,17 @@
+partdown 2
+part "Reversible vacuum and finger frame" {
+  material "Aluminum"
+  color "#B5C3CE"
+  param width: length = 1140 "Pan width, estimated mm"
+  param span: length = 1660 "Overall length, estimated mm"
+  param drop: length = 245 "Loaded face offset, estimated mm"
+  sketch body_plan on xy {
+    body1 = rect(width - 132, span - 174, center: [0, 0], corner: 10) - rect(width - 242, span - 284, center: [0, 0], corner: 6)
+  }
+  body = extrude(body_plan, 60)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame flange = place(origin: [-width / 2 - 185, 0, 30], z: [-1, 0, 0], x: [0, 1, 0])
+  frame vacuum = place(origin: [0, 0, 30 - drop], z: [0, 0, 1], x: [1, 0, 0])
+  frame jaws = place(origin: [0, 0, 30 + drop], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

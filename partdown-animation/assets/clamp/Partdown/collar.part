@@ -1,0 +1,9 @@
+partdown 2
+part "Guide collar" {
+  material "Bronze"
+  color "#D5A364"
+  sketch plan on xy { ring = circle(d: 32) - circle(d: 22.2) }
+  sleeve = extrude(plan, 6)
+  lead = chamfer(edges(sleeve.top + sleeve.bottom, sleeve.sides), 0.6)
+  frame bottom = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

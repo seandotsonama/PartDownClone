@@ -1,0 +1,18 @@
+partdown 2
+part "Swing arm" {
+  material "Anodized aluminum"
+  color "#F48620"
+  param reach: length = 92 in 72..92 "Pivot to pad"
+  sketch plan on xy {
+    outer = slot(from: [0, 0], to: [reach, 0], width: 36, end_width: 26)
+    window = slot(from: [26, 0], to: [reach - 21, 0], width: 12)
+    profile = outer - window
+  }
+  lever = extrude(plan, 14)
+  bevel = chamfer(edges(lever.top + lever.bottom, lever.sides), 1)
+  frame top = place(origin: [0, 0, 14], z: [0, 0, 1], x: [1, 0, 0])
+  pivot = hole(top, at: [0, 0], d: 22)
+  nose = hole(top, at: [reach, 0], d: 12)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame shoe = place(origin: [reach, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

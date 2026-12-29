@@ -1,0 +1,12 @@
+partdown 2
+part "Finger cylinder" {
+  material "Steel"
+  color "#303E4C"
+  param drop: length = 245 "Loaded face offset, estimated mm"
+  sketch body_plan on xy {
+    body1 = rect(42, 156, center: [0, 0], corner: 7)
+  }
+  body = extrude(body_plan, drop - 92)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 2)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

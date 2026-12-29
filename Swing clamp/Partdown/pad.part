@@ -1,0 +1,9 @@
+partdown 2
+part "Contact pad" {
+  material "Polyurethane"
+  color "#18232C"
+  sketch foot on xy { face = circle(d: 22) }
+  pad = extrude(foot, 4)
+  bevel = chamfer(edges(pad.bottom, pad.sides), 0.5)
+  frame bond = place(origin: [0, 0, 4], z: [0, 0, 1], x: [1, 0, 0])
+}

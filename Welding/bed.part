@@ -1,0 +1,13 @@
+partdown 2
+part "Track datum beam" {
+  material "Steel"
+  color "#216CC1"
+  param travel: length = 6000 "Rated rail stroke, mm"
+  sketch body_plan on xy {
+    body1 = rect(880, travel + 1700, center: [0, 0], corner: 15)
+  }
+  body = extrude(body_plan, 320)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 4)
+  frame guide = place(origin: [0, -travel / 2, 320], z: [0, 1, 0], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

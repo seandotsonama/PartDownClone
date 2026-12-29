@@ -1,0 +1,636 @@
+{
+  "id": "robot_7th_axis_linear_track",
+  "name": "Robot 7th-axis linear track",
+  "description": "Floor-mounted 7th-axis linear track for an industrial robot: welded box-beam base in bolted sections on levelling feet and anchors, two profile linear guides, a gear rack driven by a servo motor and right-angle planetary gearbox with a pinion on the carriage, a robot mounting interface plate with a named base frame, an energy chain in a tray (bend moving at half speed), hydraulic end stops and a controller with pendant and E-stop. Travel classes 3 / 6 / 10 m; URDF per preset with the pinion as a mimic joint.",
+  "recognition_features": [
+    "Long low welded base with two profile rails and a gear rack running its full length",
+    "Yellow carriage plate with a robot adapter plate and bolt circle, servo + right-angle gearbox on the side",
+    "Black energy chain in a galvanised tray with its bend half-way between the fixed end and the carriage",
+    "Yellow end stops with shock absorbers; controller cabinet with pendant and E-stop at one end"
+  ],
+  "category": "Automation",
+  "card": {
+    "dims_m": [
+      8.83,
+      1.28,
+      1.3
+    ],
+    "moving_parts": 4,
+    "linkages": 3,
+    "simready": {
+      "profile": "Robotics-Prop 4.0.0",
+      "validator_version": "2026.10.0",
+      "mass_kg": 1800.0,
+      "kit_tested": false,
+      "zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_default_simready.zip",
+      "zip_bytes": 21642230
+    }
+  },
+  "asset_class": "hard",
+  "size_class": "L",
+  "mounting": "floor",
+  "parameters": [
+    {
+      "name": "travel",
+      "unit": "m",
+      "default": 6.0,
+      "min": 2.0,
+      "max": 12.0,
+      "description": "Carriage travel (stroke) between the end positions",
+      "options": null,
+      "kind": "numeric"
+    },
+    {
+      "name": "base_colour",
+      "unit": "palette",
+      "default": "powder_anthracite",
+      "min": null,
+      "max": null,
+      "description": "Track base paint",
+      "options": [
+        "powder_anthracite",
+        "powder_dark",
+        "powder_grey"
+      ],
+      "kind": "choice"
+    },
+    {
+      "name": "carriage_colour",
+      "unit": "palette",
+      "default": "powder_yellow",
+      "min": null,
+      "max": null,
+      "description": "Carriage paint (accent)",
+      "options": [
+        "powder_yellow",
+        "powder_orange",
+        "powder_blue"
+      ],
+      "kind": "choice"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "parameters": {
+        "travel": 3.0,
+        "base_colour": "powder_anthracite",
+        "carriage_colour": "powder_yellow"
+      },
+      "overrides": {
+        "travel": 3.0
+      },
+      "dimensions_m": [
+        5.634,
+        1.1008,
+        1.3
+      ],
+      "parts": 16,
+      "triangles": 258646,
+      "glb": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_small.glb",
+      "glb_bytes": 1792164,
+      "usd_zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_small_usd.zip",
+      "usd_zip_bytes": 20230626,
+      "fbx_zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_small_fbx.zip",
+      "fbx_zip_bytes": 17706221,
+      "moving_parts": [
+        {
+          "name": "Carriage",
+          "clip": "Carriage",
+          "type": "slide",
+          "axis": "x",
+          "min": -1.5,
+          "max": 1.5,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "carriage travels to +X (track right end)"
+        },
+        {
+          "name": "ChainBendUpper",
+          "clip": "ChainBendUpper",
+          "type": "slide",
+          "axis": "x",
+          "min": -0.75,
+          "max": 0.75,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "moves back relative to the carriage (world: half the carriage travel)"
+        },
+        {
+          "name": "Pinion",
+          "clip": "Pinion",
+          "type": "rotate",
+          "axis": "y",
+          "min": -2148.5917,
+          "max": 2148.5917,
+          "pose": 0.0,
+          "unit": "deg",
+          "positive_is": "pinion rolls on the rack as the carriage travels to +X (range = carriage range x ratio, so far-to-far mapping is exact)"
+        },
+        {
+          "name": "ChainBendLower",
+          "clip": "ChainBendLower",
+          "type": "slide",
+          "axis": "x",
+          "min": -0.75,
+          "max": 0.75,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "bend rolls to +X"
+        }
+      ],
+      "clips": [
+        "Carriage",
+        "ChainBendUpper",
+        "Pinion",
+        "ChainBendLower",
+        "All"
+      ]
+    },
+    {
+      "id": "default",
+      "parameters": {
+        "travel": 6.0,
+        "base_colour": "powder_anthracite",
+        "carriage_colour": "powder_yellow"
+      },
+      "overrides": {},
+      "dimensions_m": [
+        8.834,
+        1.2809,
+        1.3
+      ],
+      "parts": 16,
+      "triangles": 356490,
+      "glb": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_default.glb",
+      "glb_bytes": 2026964,
+      "usd_zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_default_usd.zip",
+      "usd_zip_bytes": 21594841,
+      "fbx_zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_default_fbx.zip",
+      "fbx_zip_bytes": 19072544,
+      "moving_parts": [
+        {
+          "name": "Carriage",
+          "clip": "Carriage",
+          "type": "slide",
+          "axis": "x",
+          "min": -3.0,
+          "max": 3.0,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "carriage travels to +X (track right end)"
+        },
+        {
+          "name": "ChainBendUpper",
+          "clip": "ChainBendUpper",
+          "type": "slide",
+          "axis": "x",
+          "min": -1.5,
+          "max": 1.5,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "moves back relative to the carriage (world: half the carriage travel)"
+        },
+        {
+          "name": "Pinion",
+          "clip": "Pinion",
+          "type": "rotate",
+          "axis": "y",
+          "min": -3437.7468,
+          "max": 3437.7468,
+          "pose": 0.0,
+          "unit": "deg",
+          "positive_is": "pinion rolls on the rack as the carriage travels to +X (range = carriage range x ratio, so far-to-far mapping is exact)"
+        },
+        {
+          "name": "ChainBendLower",
+          "clip": "ChainBendLower",
+          "type": "slide",
+          "axis": "x",
+          "min": -1.5,
+          "max": 1.5,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "bend rolls to +X"
+        }
+      ],
+      "clips": [
+        "Carriage",
+        "ChainBendUpper",
+        "Pinion",
+        "ChainBendLower",
+        "All"
+      ]
+    },
+    {
+      "id": "large",
+      "parameters": {
+        "travel": 10.0,
+        "base_colour": "powder_anthracite",
+        "carriage_colour": "powder_yellow"
+      },
+      "overrides": {
+        "travel": 10.0
+      },
+      "dimensions_m": [
+        13.034,
+        1.5502,
+        1.3
+      ],
+      "parts": 16,
+      "triangles": 454398,
+      "glb": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_large.glb",
+      "glb_bytes": 2236688,
+      "usd_zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_large_usd.zip",
+      "usd_zip_bytes": 22929259,
+      "fbx_zip": "assets/robot_7th_axis_linear_track/robot_7th_axis_linear_track_large_fbx.zip",
+      "fbx_zip_bytes": 20522078,
+      "moving_parts": [
+        {
+          "name": "Carriage",
+          "clip": "Carriage",
+          "type": "slide",
+          "axis": "x",
+          "min": -5.0,
+          "max": 5.0,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "carriage travels to +X (track right end)"
+        },
+        {
+          "name": "ChainBendUpper",
+          "clip": "ChainBendUpper",
+          "type": "slide",
+          "axis": "x",
+          "min": -2.5,
+          "max": 2.5,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "moves back relative to the carriage (world: half the carriage travel)"
+        },
+        {
+          "name": "Pinion",
+          "clip": "Pinion",
+          "type": "rotate",
+          "axis": "y",
+          "min": -4774.6483,
+          "max": 4774.6483,
+          "pose": 0.0,
+          "unit": "deg",
+          "positive_is": "pinion rolls on the rack as the carriage travels to +X (range = carriage range x ratio, so far-to-far mapping is exact)"
+        },
+        {
+          "name": "ChainBendLower",
+          "clip": "ChainBendLower",
+          "type": "slide",
+          "axis": "x",
+          "min": -2.5,
+          "max": 2.5,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "bend rolls to +X"
+        }
+      ],
+      "clips": [
+        "Carriage",
+        "ChainBendUpper",
+        "Pinion",
+        "ChainBendLower",
+        "All"
+      ]
+    }
+  ],
+  "dim_model": {
+    "x": {
+      "param": "travel",
+      "a": 2.47454,
+      "b": 1.05676
+    },
+    "y": {
+      "param": "travel",
+      "a": 0.90296,
+      "b": 0.06437
+    },
+    "z": {
+      "param": "travel",
+      "a": 1.3,
+      "b": 0.0
+    }
+  },
+  "colours": null,
+  "moving_parts": [
+    {
+      "name": "Carriage",
+      "clip": "Carriage",
+      "type": "slide",
+      "axis": "x",
+      "min": -3.0,
+      "max": 3.0,
+      "pose": 0.0,
+      "unit": "m",
+      "positive_is": "carriage travels to +X (track right end)",
+      "presets": [
+        "small",
+        "default",
+        "large"
+      ]
+    },
+    {
+      "name": "ChainBendUpper",
+      "clip": "ChainBendUpper",
+      "type": "slide",
+      "axis": "x",
+      "min": -1.5,
+      "max": 1.5,
+      "pose": 0.0,
+      "unit": "m",
+      "positive_is": "moves back relative to the carriage (world: half the carriage travel)",
+      "presets": [
+        "small",
+        "default",
+        "large"
+      ]
+    },
+    {
+      "name": "Pinion",
+      "clip": "Pinion",
+      "type": "rotate",
+      "axis": "y",
+      "min": -3437.7468,
+      "max": 3437.7468,
+      "pose": 0.0,
+      "unit": "deg",
+      "positive_is": "pinion rolls on the rack as the carriage travels to +X (range = carriage range x ratio, so far-to-far mapping is exact)",
+      "presets": [
+        "small",
+        "default",
+        "large"
+      ]
+    },
+    {
+      "name": "ChainBendLower",
+      "clip": "ChainBendLower",
+      "type": "slide",
+      "axis": "x",
+      "min": -1.5,
+      "max": 1.5,
+      "pose": 0.0,
+      "unit": "m",
+      "positive_is": "bend rolls to +X",
+      "presets": [
+        "small",
+        "default",
+        "large"
+      ]
+    }
+  ],
+  "clips": [
+    "All",
+    "Carriage",
+    "ChainBendLower",
+    "ChainBendUpper",
+    "Pinion"
+  ],
+  "sources": 3,
+  "licence": "CC-BY-4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "\"Robot 7th-axis linear track\" by FabKit, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+  "renders": [
+    {
+      "src": "assets/robot_7th_axis_linear_track/renders/three_quarter.webp",
+      "label": "Three quarter"
+    },
+    {
+      "src": "assets/robot_7th_axis_linear_track/renders/front.webp",
+      "label": "Front"
+    },
+    {
+      "src": "assets/robot_7th_axis_linear_track/renders/side.webp",
+      "label": "Side"
+    },
+    {
+      "src": "assets/robot_7th_axis_linear_track/renders/closeup_closeup_carriage_drive.webp",
+      "label": "Closeup closeup carriage drive"
+    },
+    {
+      "src": "assets/robot_7th_axis_linear_track/renders/closeup_closeup_chain_and_end_stop.webp",
+      "label": "Closeup closeup chain and end stop"
+    }
+  ],
+  "comparison_sheet": "assets/robot_7th_axis_linear_track/renders/comparison_sheet.webp",
+  "hero": "assets/robot_7th_axis_linear_track/media/turntable/tt_000.webp",
+  "media": {
+    "bg": "#707379",
+    "bytes": 7081501,
+    "turntable": {
+      "frames": 1,
+      "step_deg": 360.0,
+      "width": 1200,
+      "height": 900,
+      "pad": 3,
+      "pattern": "assets/robot_7th_axis_linear_track/media/turntable/tt_{i}.webp",
+      "pattern_2x": "assets/robot_7th_axis_linear_track/media/turntable/tt_{i}@2x.webp"
+    },
+    "card": {
+      "mp4": "assets/robot_7th_axis_linear_track/media/card.mp4",
+      "webm": "assets/robot_7th_axis_linear_track/media/card.webm",
+      "width": 640,
+      "height": 480,
+      "v": "8297f823"
+    },
+    "clips": {
+      "All": {
+        "mp4": "assets/robot_7th_axis_linear_track/media/clips/All.mp4",
+        "webm": "assets/robot_7th_axis_linear_track/media/clips/All.webm",
+        "width": 960,
+        "height": 720
+      },
+      "Carriage": {
+        "mp4": "assets/robot_7th_axis_linear_track/media/clips/Carriage.mp4",
+        "webm": "assets/robot_7th_axis_linear_track/media/clips/Carriage.webm",
+        "width": 960,
+        "height": 720
+      },
+      "ChainBendUpper": {
+        "mp4": "assets/robot_7th_axis_linear_track/media/clips/ChainBendUpper.mp4",
+        "webm": "assets/robot_7th_axis_linear_track/media/clips/ChainBendUpper.webm",
+        "width": 960,
+        "height": 720
+      },
+      "ChainBendLower": {
+        "mp4": "assets/robot_7th_axis_linear_track/media/clips/ChainBendLower.mp4",
+        "webm": "assets/robot_7th_axis_linear_track/media/clips/ChainBendLower.webm",
+        "width": 960,
+        "height": 720
+      }
+    }
+  },
+  "physics": {
+    "preset": "default",
+    "mass": {
+      "kg": 1800.0,
+      "source": "From 2 published listings of comparable equipment",
+      "bodies_total_kg": 1800.0
+    },
+    "bodies": [
+      {
+        "name": "Main body",
+        "prim": "Robot7thAxisLinearTrack",
+        "mass_kg": 1648.883
+      },
+      {
+        "name": "Carriage",
+        "prim": "Carriage",
+        "mass_kg": 150.449
+      },
+      {
+        "name": "Pinion",
+        "prim": "Pinion",
+        "mass_kg": 0.602
+      },
+      {
+        "name": "Chain bend upper",
+        "prim": "ChainBendUpper",
+        "mass_kg": 0.033
+      },
+      {
+        "name": "Chain bend lower",
+        "prim": "ChainBendLower",
+        "mass_kg": 0.033
+      }
+    ],
+    "centre_of_mass": {
+      "xyz_m": [
+        -1.2287,
+        0.0048,
+        0.3618
+      ],
+      "body": "Main body",
+      "body_mass_kg": 1648.883,
+      "frame": "main body, Z up, metres"
+    },
+    "materials": [
+      {
+        "name": "Painted",
+        "static": 0.5,
+        "dynamic": 0.4,
+        "restitution": 0.2
+      },
+      {
+        "name": "Plastic",
+        "static": 0.4,
+        "dynamic": 0.3,
+        "restitution": 0.3
+      },
+      {
+        "name": "Steel",
+        "static": 0.6,
+        "dynamic": 0.45,
+        "restitution": 0.2
+      }
+    ],
+    "colliders": 14,
+    "rigid_bodies": 5,
+    "fixed_base": true,
+    "joint_types": {
+      "Carriage": "prismatic",
+      "ChainBendLower": "prismatic",
+      "ChainBendUpper": "prismatic",
+      "Pinion": "revolute"
+    },
+    "validator": {
+      "ok": true,
+      "passed": true,
+      "profile": "Robotics-Prop 4.0.0",
+      "version": "2026.10.0",
+      "features_passed": 15,
+      "blocking": 0,
+      "nonblocking": 11,
+      "checks": [
+        {
+          "name": "package",
+          "ok": true
+        },
+        {
+          "name": "opens",
+          "ok": true
+        },
+        {
+          "name": "stage_metadata",
+          "ok": true
+        },
+        {
+          "name": "joints",
+          "ok": true
+        },
+        {
+          "name": "bodies",
+          "ok": true
+        },
+        {
+          "name": "nested_bodies_jointed",
+          "ok": true
+        },
+        {
+          "name": "mass_total",
+          "ok": true
+        },
+        {
+          "name": "articulation_root",
+          "ok": true
+        },
+        {
+          "name": "colliders_profile",
+          "ok": true
+        },
+        {
+          "name": "stretch_parts",
+          "ok": true
+        },
+        {
+          "name": "semantics",
+          "ok": true
+        },
+        {
+          "name": "physx_layer",
+          "ok": true
+        }
+      ],
+      "mass_kg": 1800.0
+    },
+    "linkages": [
+      {
+        "driver": "Carriage",
+        "driven": "Pinion",
+        "kind": "rack and pinion",
+        "per": "",
+        "physics": true,
+        "rel_err": null,
+        "ok": null
+      },
+      {
+        "driver": "Carriage",
+        "driven": "Chain bend lower",
+        "kind": "energy-chain bend travels half the carriage stroke",
+        "per": "ratio 0.5",
+        "physics": true,
+        "rel_err": null,
+        "ok": null
+      },
+      {
+        "driver": "Carriage",
+        "driven": "Chain bend upper",
+        "kind": "upper bend quarter in the carriage frame (world +0.5)",
+        "per": "ratio -0.5",
+        "physics": true,
+        "rel_err": null,
+        "ok": null
+      }
+    ]
+  },
+  "generator_version": "0.1.0",
+  "framework_version": "0.2.0",
+  "added": "2026-11-30",
+  "version": "1.1.0",
+  "updated": "2026-12-01"
+}

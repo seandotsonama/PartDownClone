@@ -1,0 +1,17 @@
+partdown 2
+part "Pierced hat section" {
+  material "High strength sheet"
+  color "#9BAEB9"
+  param width: length = 1140 "Pan width, estimated mm"
+  frame section = place(origin: [-(width / 2 - 50), 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  sketch hat_plan on section {
+    hat1 = path([-113, 0], line([-58, 0]), line([-44, 60]), line([44, 60]), line([58, 0]), line([113, 0]), line([113, 5]), line([62, 5]), line([48, 65]), line([-48, 65]), line([-62, 5]), line([-113, 5]))
+  }
+  hat = extrude(hat_plan, width - 100)
+  frame web = place(origin: [0, 0, 65], z: [0, 0, 1], x: [1, 0, 0])
+  lighten = hole(web, at: grid(center: [0, 0], count: [7, 1], step: [142, 1]), d: 33)
+  frame lip_a = place(origin: [0, -88, 5], z: [0, 0, 1], x: [1, 0, 0])
+  frame lip_b = place(origin: [0, 88, 5], z: [0, 0, 1], x: [1, 0, 0])
+  frame grasp = place(origin: [0, 0, 65], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

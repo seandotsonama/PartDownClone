@@ -1,0 +1,14 @@
+partdown 2
+part "C gun spine" {
+  material "Steel"
+  color "#8795A2"
+  sketch body_plan on xy {
+    body1 = rect(95, 98, center: [0, 0], corner: 9)
+  }
+  body = extrude(body_plan, 420)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame flange = place(origin: [369, 0, 196], z: [1, 0, 0], x: [0, 1, 0])
+  frame fixed_tip = place(origin: [-551, 0, 166], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo = place(origin: [-551, 0, 316], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,15 @@
+partdown 2
+part "Corner transfer spider" {
+  material "Aluminum"
+  color "#BBC6CD"
+  param width: length = 1140 "Pan width, estimated mm"
+  param span: length = 1660 "Overall length, estimated mm"
+  sketch body_plan on xy {
+    body1 = rect(width - 90, span - 184, center: [0, 0], corner: 18) - rect(width - 206, span - 300, center: [0, 0], corner: 8)
+  }
+  body = extrude(body_plan, 68)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame flange = place(origin: [0, 0, 340], z: [0, 0, 1], x: [1, 0, 0])
+  frame grip = place(origin: [0, 0, -210], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,12 @@
+partdown 2
+part "Vision gantry beam" {
+  material "Steel"
+  color "#8795A2"
+  sketch body_plan on xy {
+    body1 = rect(1870, 155, center: [0, 0], corner: 5)
+  }
+  body = extrude(body_plan, 170)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame sensor = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

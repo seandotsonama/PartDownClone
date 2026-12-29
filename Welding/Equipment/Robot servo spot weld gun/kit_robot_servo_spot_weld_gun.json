@@ -1,0 +1,447 @@
+{
+  "id": "kit_robot_servo_spot_weld_gun",
+  "name": "Robot servo spot weld gun",
+  "description": "Robot servo spot-welding C-gun on an anchored maintenance stand: ISO flange adapter, anthracite MFDC transformer with fins, nameplate and weld lamp, aluminium C-arm, blue ball-screw actuator, coupling lantern, AC servo motor, copper electrode holders with 16 mm caps, blue water hoses, servo and power cables to floor plugs. Also used as a building block inside FabKit machines.",
+  "recognition_features": [
+    "ISO flange adapter",
+    "anthracite MFDC transformer with fins",
+    "nameplate and weld lamp",
+    "aluminium C-arm",
+    "blue ball-screw actuator",
+    "coupling lantern"
+  ],
+  "category": "Components",
+  "card": {
+    "dims_m": [
+      1.21,
+      0.51,
+      1.4
+    ],
+    "moving_parts": 2,
+    "linkages": 0,
+    "simready": {
+      "profile": "Robotics-Prop 4.0.0",
+      "validator_version": "2026.10.0",
+      "mass_kg": 112.0,
+      "kit_tested": false,
+      "zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_default_simready.zip",
+      "zip_bytes": 15126681
+    }
+  },
+  "subcategory": "Welding",
+  "asset_class": "moving",
+  "size_class": "S",
+  "mounting": "floor",
+  "parameters": [
+    {
+      "name": "gun_type",
+      "unit": "choice",
+      "default": "c_standard",
+      "min": null,
+      "max": null,
+      "description": "Servo C-gun: compact (throat 180) / standard (throat 300) / long throat (500)",
+      "options": [
+        "c_compact",
+        "c_standard",
+        "c_long"
+      ],
+      "kind": "choice"
+    }
+  ],
+  "presets": [
+    {
+      "id": "small",
+      "parameters": {
+        "gun_type": "c_compact"
+      },
+      "overrides": {
+        "gun_type": "c_compact"
+      },
+      "dimensions_m": [
+        0.9471,
+        0.4941,
+        1.2122
+      ],
+      "parts": 3,
+      "triangles": 40672,
+      "glb": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_small.glb",
+      "glb_bytes": 751228,
+      "usd_zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_small_usd.zip",
+      "usd_zip_bytes": 15084266,
+      "fbx_zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_small_fbx.zip",
+      "fbx_zip_bytes": 12887388,
+      "moving_parts": [
+        {
+          "name": "Coupling",
+          "clip": "Coupling",
+          "type": "rotate",
+          "axis": "z",
+          "min": -360.0,
+          "max": 360.0,
+          "pose": 0.0,
+          "unit": "deg",
+          "positive_is": "counter-clockwise seen from above (continuous; the servo motor turns the ball screw)"
+        },
+        {
+          "name": "Electrode",
+          "clip": "Electrode",
+          "type": "slide",
+          "axis": "z",
+          "min": -0.0785,
+          "max": 0.0,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "Actuator axis (Z): the moving electrode closes downwards (-Z) onto the fixed cap"
+        }
+      ],
+      "clips": [
+        "Coupling",
+        "Electrode",
+        "All"
+      ]
+    },
+    {
+      "id": "default",
+      "parameters": {
+        "gun_type": "c_standard"
+      },
+      "overrides": {},
+      "dimensions_m": [
+        1.2071,
+        0.5127,
+        1.4017
+      ],
+      "parts": 3,
+      "triangles": 40832,
+      "glb": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_default.glb",
+      "glb_bytes": 751012,
+      "usd_zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_default_usd.zip",
+      "usd_zip_bytes": 15080717,
+      "fbx_zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_default_fbx.zip",
+      "fbx_zip_bytes": 12886990,
+      "moving_parts": [
+        {
+          "name": "Coupling",
+          "clip": "Coupling",
+          "type": "rotate",
+          "axis": "z",
+          "min": -360.0,
+          "max": 360.0,
+          "pose": 0.0,
+          "unit": "deg",
+          "positive_is": "counter-clockwise seen from above (continuous; the servo motor turns the ball screw)"
+        },
+        {
+          "name": "Electrode",
+          "clip": "Electrode",
+          "type": "slide",
+          "axis": "z",
+          "min": -0.1085,
+          "max": 0.0,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "Actuator axis (Z): the moving electrode closes downwards (-Z) onto the fixed cap"
+        }
+      ],
+      "clips": [
+        "Coupling",
+        "Electrode",
+        "All"
+      ]
+    },
+    {
+      "id": "large",
+      "parameters": {
+        "gun_type": "c_long"
+      },
+      "overrides": {
+        "gun_type": "c_long"
+      },
+      "dimensions_m": [
+        1.4111,
+        0.5274,
+        1.5581
+      ],
+      "parts": 3,
+      "triangles": 41104,
+      "glb": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_large.glb",
+      "glb_bytes": 750236,
+      "usd_zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_large_usd.zip",
+      "usd_zip_bytes": 15086440,
+      "fbx_zip": "assets/kit_robot_servo_spot_weld_gun/kit_robot_servo_spot_weld_gun_large_fbx.zip",
+      "fbx_zip_bytes": 12897741,
+      "moving_parts": [
+        {
+          "name": "Coupling",
+          "clip": "Coupling",
+          "type": "rotate",
+          "axis": "z",
+          "min": -360.0,
+          "max": 360.0,
+          "pose": 0.0,
+          "unit": "deg",
+          "positive_is": "counter-clockwise seen from above (continuous; the servo motor turns the ball screw)"
+        },
+        {
+          "name": "Electrode",
+          "clip": "Electrode",
+          "type": "slide",
+          "axis": "z",
+          "min": -0.1485,
+          "max": 0.0,
+          "pose": 0.0,
+          "unit": "m",
+          "positive_is": "Actuator axis (Z): the moving electrode closes downwards (-Z) onto the fixed cap"
+        }
+      ],
+      "clips": [
+        "Coupling",
+        "Electrode",
+        "All"
+      ]
+    }
+  ],
+  "dim_model": {
+    "x": {
+      "param": null,
+      "a": 1.2071,
+      "b": 0.0
+    },
+    "y": {
+      "param": null,
+      "a": 0.5127,
+      "b": 0.0
+    },
+    "z": {
+      "param": null,
+      "a": 1.4017,
+      "b": 0.0
+    }
+  },
+  "colours": null,
+  "moving_parts": [
+    {
+      "name": "Coupling",
+      "clip": "Coupling",
+      "type": "rotate",
+      "axis": "z",
+      "min": -360.0,
+      "max": 360.0,
+      "pose": 0.0,
+      "unit": "deg",
+      "positive_is": "counter-clockwise seen from above (continuous; the servo motor turns the ball screw)",
+      "presets": [
+        "small",
+        "default",
+        "large"
+      ]
+    },
+    {
+      "name": "Electrode",
+      "clip": "Electrode",
+      "type": "slide",
+      "axis": "z",
+      "min": -0.1085,
+      "max": 0.0,
+      "pose": 0.0,
+      "unit": "m",
+      "positive_is": "Actuator axis (Z): the moving electrode closes downwards (-Z) onto the fixed cap",
+      "presets": [
+        "small",
+        "default",
+        "large"
+      ]
+    }
+  ],
+  "clips": [
+    "All",
+    "Coupling",
+    "Electrode"
+  ],
+  "sources": 1,
+  "licence": "CC-BY-4.0",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "\"Robot servo spot weld gun\" by FabKit, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+  "renders": [
+    {
+      "src": "assets/kit_robot_servo_spot_weld_gun/renders/three_quarter.webp",
+      "label": "Three quarter"
+    },
+    {
+      "src": "assets/kit_robot_servo_spot_weld_gun/renders/front.webp",
+      "label": "Front"
+    },
+    {
+      "src": "assets/kit_robot_servo_spot_weld_gun/renders/side.webp",
+      "label": "Side"
+    },
+    {
+      "src": "assets/kit_robot_servo_spot_weld_gun/renders/closeup_Body.webp",
+      "label": "Closeup body"
+    },
+    {
+      "src": "assets/kit_robot_servo_spot_weld_gun/renders/closeup_Electrode.webp",
+      "label": "Closeup electrode"
+    }
+  ],
+  "comparison_sheet": "assets/kit_robot_servo_spot_weld_gun/renders/comparison_sheet.webp",
+  "hero": "assets/kit_robot_servo_spot_weld_gun/media/turntable/tt_000.webp",
+  "media": {
+    "bg": "#707379",
+    "bytes": 3521009,
+    "turntable": {
+      "frames": 1,
+      "step_deg": 360.0,
+      "width": 1200,
+      "height": 900,
+      "pad": 3,
+      "pattern": "assets/kit_robot_servo_spot_weld_gun/media/turntable/tt_{i}.webp",
+      "pattern_2x": "assets/kit_robot_servo_spot_weld_gun/media/turntable/tt_{i}@2x.webp"
+    },
+    "card": {
+      "mp4": "assets/kit_robot_servo_spot_weld_gun/media/card.mp4",
+      "webm": "assets/kit_robot_servo_spot_weld_gun/media/card.webm",
+      "width": 640,
+      "height": 480,
+      "v": "76811c22"
+    },
+    "clips": {
+      "All": {
+        "mp4": "assets/kit_robot_servo_spot_weld_gun/media/clips/All.mp4",
+        "webm": "assets/kit_robot_servo_spot_weld_gun/media/clips/All.webm",
+        "width": 960,
+        "height": 720
+      },
+      "Electrode": {
+        "mp4": "assets/kit_robot_servo_spot_weld_gun/media/clips/Electrode.mp4",
+        "webm": "assets/kit_robot_servo_spot_weld_gun/media/clips/Electrode.webm",
+        "width": 960,
+        "height": 720
+      },
+      "Coupling": {
+        "mp4": "assets/kit_robot_servo_spot_weld_gun/media/clips/Coupling.mp4",
+        "webm": "assets/kit_robot_servo_spot_weld_gun/media/clips/Coupling.webm",
+        "width": 960,
+        "height": 720
+      }
+    }
+  },
+  "physics": {
+    "preset": "default",
+    "mass": {
+      "kg": 112.0,
+      "source": "Datasheet mass of comparable devices, plus an engineering estimate for the mounting parts",
+      "bodies_total_kg": 112.0
+    },
+    "bodies": [
+      {
+        "name": "Main body",
+        "prim": "KitRobotServoSpotWeldGun",
+        "mass_kg": 111.12
+      },
+      {
+        "name": "Electrode",
+        "prim": "Electrode",
+        "mass_kg": 0.573
+      },
+      {
+        "name": "Coupling",
+        "prim": "Coupling",
+        "mass_kg": 0.307
+      }
+    ],
+    "centre_of_mass": {
+      "xyz_m": [
+        -0.1394,
+        -0.0753,
+        0.6805
+      ],
+      "body": "Main body",
+      "body_mass_kg": 111.12,
+      "frame": "main body, Z up, metres"
+    },
+    "materials": [
+      {
+        "name": "Painted",
+        "static": 0.5,
+        "dynamic": 0.4,
+        "restitution": 0.2
+      },
+      {
+        "name": "Steel",
+        "static": 0.6,
+        "dynamic": 0.45,
+        "restitution": 0.2
+      }
+    ],
+    "colliders": 3,
+    "rigid_bodies": 3,
+    "fixed_base": true,
+    "joint_types": {
+      "Coupling": "revolute",
+      "Electrode": "prismatic"
+    },
+    "validator": {
+      "ok": true,
+      "passed": true,
+      "profile": "Robotics-Prop 4.0.0",
+      "version": "2026.10.0",
+      "features_passed": 16,
+      "blocking": 0,
+      "nonblocking": 10,
+      "checks": [
+        {
+          "name": "package",
+          "ok": true
+        },
+        {
+          "name": "opens",
+          "ok": true
+        },
+        {
+          "name": "stage_metadata",
+          "ok": true
+        },
+        {
+          "name": "joints",
+          "ok": true
+        },
+        {
+          "name": "bodies",
+          "ok": true
+        },
+        {
+          "name": "nested_bodies_jointed",
+          "ok": true
+        },
+        {
+          "name": "mass_total",
+          "ok": true
+        },
+        {
+          "name": "articulation_root",
+          "ok": true
+        },
+        {
+          "name": "colliders_profile",
+          "ok": true
+        },
+        {
+          "name": "semantics",
+          "ok": true
+        },
+        {
+          "name": "physx_layer",
+          "ok": true
+        }
+      ],
+      "mass_kg": 112.0
+    },
+    "linkages": []
+  },
+  "generator_version": "0.2.0",
+  "framework_version": "0.2.0",
+  "version": "1.0.0",
+  "updated": "2026-11-30",
+  "added": "2026-11-29"
+}

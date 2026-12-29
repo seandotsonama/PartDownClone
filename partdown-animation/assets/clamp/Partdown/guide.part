@@ -1,0 +1,14 @@
+partdown 2
+part "Spindle guide" {
+  material "Black oxide steel"
+  color "#263746"
+  sketch stock on xy { profile = rect(56, 56, corner: 8) }
+  block = extrude(stock, 29)
+  edge = chamfer(edges(block.top + block.bottom, block.sides), 1.2)
+  journal = hole(block.top, at: [0, 0], d: 22.2)
+  seats = hole(block.top, at: grid(center: [0, 0], count: [2, 2], step: [38, 38]), d: 6.6, counterbore_d: 11, counterbore_depth: 6.5)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame top = place(origin: [0, 0, 29], z: [0, 0, 1], x: [1, 0, 0])
+  frame bolts = axis(seats, at: block.top)
+  frame datum = place(origin: [0, 0, 43], z: [0, 0, 1], x: [1, 0, 0])
+}

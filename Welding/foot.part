@@ -1,0 +1,12 @@
+partdown 2
+part "Contact button" {
+  material "Steel"
+  color "#303E4C"
+  sketch body_plan on xy {
+    body1 = circle(d: 34)
+  }
+  body = extrude(body_plan, 26)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 1)
+  frame top = place(origin: [0, 0, 26], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Clamp spindle" {
+  material "Polished steel"
+  color "#B6C5CD"
+  sketch rod on xy { disc = circle(d: 22) }
+  shaft = extrude(rod, 52)
+  sketch head on shaft.top { cap = circle(d: 29) }
+  crown = extrude(head, 7)
+  edge = chamfer(edges(crown.top, crown.sides), 1.2)
+  sketch key on crown.top { socket = ngon(6, across: 12, turn: 30 deg) }
+  hex = cut(key, depth: 5)
+  frame seat = place(origin: [0, 0, 38], z: [0, 0, 1], x: [1, 0, 0])
+}

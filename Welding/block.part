@@ -1,0 +1,12 @@
+partdown 2
+part "Pivot housing" {
+  material "Steel"
+  color "#303E4C"
+  sketch body_plan on xy {
+    body1 = rect(85, 103, center: [0, 0], corner: 6)
+  }
+  body = extrude(body_plan, 160)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame pivot = place(origin: [0, 0, 145], z: [1, 0, 0], x: [0, 1, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

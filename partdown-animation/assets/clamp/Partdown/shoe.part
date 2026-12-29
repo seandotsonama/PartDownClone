@@ -1,0 +1,14 @@
+partdown 2
+part "Pressure shoe" {
+  material "Stainless steel"
+  color "#C8D0D3"
+  sketch foot on xy { disc = circle(d: 22) }
+  flange = extrude(foot, 5)
+  edge = chamfer(edges(flange.top, flange.sides), 1)
+  sketch post on flange.top { stock = circle(d: 12) }
+  stem = extrude(post, 25)
+  sketch drive on stem.top { socket = ngon(6, across: 6) }
+  hex = cut(drive, depth: 4)
+  frame shoulder = place(origin: [0, 0, 13], z: [0, 0, 1], x: [1, 0, 0])
+  frame bottom = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

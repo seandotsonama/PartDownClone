@@ -1,0 +1,50 @@
+Build an editable Partdown 2 model of a six-robot automotive body-in-white floor-pan welding cell. Animate one floor assembly from incoming stampings to the inspection outfeed. Use this realvirtual.io demonstration as the visual reference.
+
+https://www.linkedin.com/posts/virtualcommissioning-digitaltwin-industrialautomation-ugcPost-7543277707602862081-uJDD/
+
+The defining feature is the loading robot’s double-sided gripper. It carries the floor pan on one face and three separate crossmembers on the other, then rolls the loaded tool over the geometry fixture. Make that operation easy to see in close-up.
+
+CELL LAYOUT
+
+Look into the cell from the outfeed, with the conveyor moving toward the viewer. Put the blue ST10 GEO fixture on the left and ST20 RESPOT on the right. Between them, place the white R4 transfer robot just beyond the inner end of the twin black outfeed belts. Leave room for R4 to reach both nests and the conveyor. Place opposing weld robots R2 and R3 at ST10 and R5 and R6 at ST20.
+
+Behind ST10, place two green steel racks marked RACK 1 and RACK 2. Store silver stamped floor pans upright in separate slots. Along the loading side, mount R1 on a blue linear track with two silver guides, a moving carriage, yellow end stops and an articulated black cable carrier. At the operator end, include a blue rotary kit table with locating posts, a gray partition marked B and a yellow-framed KIT LOADING opening.
+
+Use white ABB industrial robots with black dress cables. Use verified library models and their joint limits where available. The exact robot models are unknown. Choose mounting positions that allow continuous paths through the pickup, transfer and return. Use the shortest valid wrist rotation that preserves part orientation. Preserve the ABB appearance and disclose any approximations. Surround the cell with yellow posts and black wire-mesh panels. Use a 2,000 mm nominal fence height as a modeling assumption. Add a pedestal HMI, green status lights, external gray controller cabinets, yellow floor markings and a white trussed factory shell with overhead strip lights.
+
+PARTDOWN GEOMETRY
+
+Use millimeters and degrees. Build reusable .part files and station .asm files under floor_cell.asm. Keep referenced library equipment at native scale. Define named frames for the robot bases, rail carriage, tool flanges, cup centers, jaw contacts, fixture datums, clamp pivots, electrode tips and conveyor support surface. Use fixed, revolute and prismatic joints with named working poses. Keep the motion sequence in the simulator.
+
+• Form the silver floor pan with flanged edges, pressed ribs, recessed pockets, round holes and a raised longitudinal center section with a rectangular opening. Make three parallel, transverse hat-section reinforcements with pierced webs and weld flanges. Give every stamping its own identity.
+• Build R1’s tool as an open aluminum frame with a triangular wrist adapter. On one side, arrange two rows of black bellows vacuum cups on compliant stems. On the reverse, fit three sets of pneumatic fingers with yellow contact pads. Include blue air lines. Give each face its own tool center and independent release.
+• Build both fixtures from blue rectangular steel members on leveling feet, with blue risers, machined locator blocks, pins and dark pivoting clamps. Give each clamp a gray arm, yellow pad mount and cylindrical contact foot. Leave access below the flanges for the lower electrodes.
+• Equip the four weld robots with articulated resistance spot guns, gray arms, opposed copper tips, actuators and red and blue service lines. Give R4 a separate wide overhead transfer frame with corner grippers.
+• Drive the rack spacing, gripper positions, fixture locators, clamp locations and weld targets from shared pan dimensions and crossmember positions. Expose the station spacing, rail travel, working height and tool offsets as editable parameters. Label estimated dimensions.
+
+OPERATING SEQUENCE
+
+1. R1 travels along its rail, aligns with an upright pan and establishes vacuum. Withdraw straight out of the rack before turning. Carry the pan to the kit table and pick all three crossmembers with the opposite face. Show the cable carrier folding and extending with carriage travel.
+2. Lift clear. Roll the loaded tool through approximately 180° so the vacuum-held pan faces down. Seat it on ST10, release vacuum and retract clear. Reorient the tool, place the three crossmembers on the pan, open the fingers and withdraw. This two-step placement is inferred from the camera cut at 8.6 seconds.
+3. Swing the ST10 clamps inward onto the supported stampings. R2 and R3 approach from opposite sides. At each spot, straddle the overlapping flanges, close the copper tips, show a brief pinpoint flash with sparse sparks, reopen and move to the next target. Record each crossmember’s first joining weld. Keep the component identities traceable after joining.
+4. Once the initial welds secure all three members, retract the guns, open the clamps and let R4 lift the assembly level. Transfer it from left to right across the inner end of the conveyor. Seat it on ST20 before releasing. R5 and R6 complete the remaining welds. R1 can prepare the next kit when the shared space is clear.
+5. Model R4 unloading ST20 onto the central twin belts as an inferred handoff. Move the finished floor through a gray inspection portal with two angled light bars and a bellows-mounted overhead sensor. Illuminate the bars as the floor passes, then carry it through the guarded OUTFEED tunnel. Rotate each belt drum about its own fixed axle.
+
+Use exactly 60 distinct weld locations per finished floor across both stations, as specified by the publisher. Assign each a part pair, flange location, station and robot. Treat the spot map, station split and detailed ST20 sequence as estimates. Keep parts separate until physically joined. Verify tool contact, reach, clamp clearance, electrode access, continuous robot motion, transfer support and the final weld count. Preserve the correct poses, attachments and weld state when seeking or resetting.
+
+CAMERA SEQUENCE
+
+Render a separate 20-second highlights video in 16:9 at 30 fps. Use the same bright industrial CAD style as the clip. Keep the views free of software controls and captions. Use cuts between real process states. Keep a physically plausible timeline for the full cycle.
+
+0–2 s       Orbit from a high exterior view toward KIT LOADING and the HMI.
+2–3.8 s     Track low alongside the sliding carriage and flexing cable chain.
+3.8–5.3 s   Look over R1 toward the vertical racks and vacuum pickup.
+5.3–7 s     Show both loaded gripper faces lifting clear of table B.
+7–8.6 s     Follow the loaded tool rolling above ST10.
+8.6–10.2 s  Cut to the seated parts, departing gripper and closing clamps.
+10.2–14.5 s Show both spot guns working, then isolate one electrode closing on a flange.
+14.5–16.6 s Face R4 as it transfers the floor from ST10 toward ST20.
+16.6–18.1 s Watch a completed floor pass the illuminated inspection head.
+18.1–20 s   Pull back above the outfeed corner to reveal the enclosure and cabinet row.
+
+Deliver the editable Partdown files, a working simulation and the highlights video. Verify the files with the target compiler. If the target supports static CAD only, deliver the checked geometry and a separate joint and motion schedule, and identify what still requires a simulator. Report any unverified geometry or motion. Treat this as a concept study.

@@ -1,0 +1,13 @@
+partdown 2
+part "Twin strand outfeed belt" {
+  material "Steel"
+  color "#232D35"
+  sketch body_plan on xy {
+    body1 = rect(154, 7100, center: [0, 0], corner: 9)
+  }
+  body = extrude(body_plan, 136)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 3)
+  frame support = place(origin: [0, 0, 136], z: [0, 0, 1], x: [1, 0, 0])
+  frame drum = place(origin: [0, -3550, 68], z: [1, 0, 0], x: [0, 1, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

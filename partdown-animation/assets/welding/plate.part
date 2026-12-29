@@ -1,0 +1,12 @@
+partdown 2
+part "Robot mounting plinth" {
+  material "Steel"
+  color "#435568"
+  sketch body_plan on xy {
+    body1 = rect(900, 900, center: [0, 0], corner: 48)
+  }
+  body = extrude(body_plan, 95)
+  edgeset = chamfer(edges(body.top + body.bottom, body.sides), 5)
+  frame robot_base = place(origin: [0, 0, 95], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

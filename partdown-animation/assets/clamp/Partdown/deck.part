@@ -1,0 +1,12 @@
+partdown 2
+part "Fixture plate" {
+  material "Tool steel"
+  color "#52677D"
+  sketch stock on xy { face = rect(186, 108, center: [43, 0], corner: 8) }
+  plate = extrude(stock, 14)
+  breaks = chamfer(edges(plate.top + plate.bottom, plate.sides), 1.4)
+  frame surface = place(origin: [0, 0, 14], z: [0, 0, 1], x: [1, 0, 0])
+  mounts = hole(surface, at: grid(center: [43, 0], count: [2, 2], step: [160, 82]), d: 9, counterbore_d: 15, counterbore_depth: 8)
+  holes = hole(surface, at: grid(center: [0, 0], count: [2, 2], step: [38, 38]), d: 6.2)
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 2
+part "Guide screw" {
+  material "Alloy steel"
+  color "#8595A1"
+  sketch stem on xy { disc = circle(d: 6) }
+  shaft = extrude(stem, 33)
+  sketch head on shaft.top { cap = circle(d: 10) }
+  drive = extrude(head, 6)
+  bevel = chamfer(edges(drive.top, drive.sides), 0.5)
+  sketch key on drive.top { socket = ngon(6, across: 5) }
+  hex = cut(key, depth: 3)
+  frame mount = place(origin: [0, 0, 39.5], z: [0, 0, 1], x: [1, 0, 0])
+}
