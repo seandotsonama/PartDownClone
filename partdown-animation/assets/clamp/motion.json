@@ -1,0 +1,21 @@
+{
+  "title": "Swing clamp",
+  "timeline": [
+    [0, "open", "Open"],
+    [0.65, "open", "Swing over"],
+    [2.65, "aligned"],
+    [2.9, "aligned", "Lower"],
+    [3.9, "seated", "Clamp"],
+    [5.1, "seated", "Lift clear"],
+    [6.1, "aligned"],
+    [6.35, "aligned", "Swing back"],
+    [8.35, "open", "Open"],
+    [9, "open"]
+  ],
+  "cameras": [
+    ["Overview", [268, -315, 262], [36, 9, 42]],
+    ["Contact", [192, -155, 112], [77, 0, 48]],
+    ["Top", [34, 19, 492], [34, 20, 0]]
+  ],
+  "highlights": [[0, 2.9, 0, 1], [2.9, 5.1, 1, 1], [5.1, 6.35, 1, 1.25], [6.35, 9, 2, 1.25]]
+}

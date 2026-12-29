@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 
 const $=id=>document.getElementById(id)
-const {cad,notices}=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('payload').textContent),x=>x.charCodeAt(0))))
+const {cad,notices,assembly,motion}=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('payload').textContent),x=>x.charCodeAt(0))))
 const host=$('stage'), scene=new T.Scene(), root=new T.Group()
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 host.appendChild(renderer.domElement)
@@ -26,19 +26,90 @@ function mesh(body,color) {
   m.castShadow=m.receiveShadow=true
   return m
 }
-function inspectPart({cad,mesh,root}){
-  const [name,part]=Object.entries(cad)[0]
-  const color=part.source.match(/\bcolor\s+"(#[\da-fA-F]{6})"/)?.[1]||'#668594'
-  for(const b of part.bodies)root.add(mesh(b,color))
+function cameraViews(root,label){
   const box=new T.Box3().setFromObject(root)
   const center=box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3())
   const r=size.length()
-  const cameras=[['Orbit',[1.25,-1.45,1.02]],['Side',[0,-2.2,0.15]],['Top',[0,-0.01,2.2]]]
+  return [[label,[1.25,-1.45,1.02]],['Side',[0,-2.2,0.15]],['Top',[0,-0.01,2.2]]]
     .map(([title,v])=>[title,new T.Vector3(...v).multiplyScalar(r).add(center).toArray(),center.toArray()])
+}
+function partColor(part){
+  return part.source.match(/\bcolor\s+"(#[\da-fA-F]{6})"/)?.[1]||'#668594'
+}
+function inspectPart({cad,mesh,root}){
+  const [name,part]=Object.entries(cad)[0]
+  for(const b of part.bodies)root.add(mesh(b,partColor(part)))
+  const cameras=cameraViews(root,'Orbit')
   return {title:part.source.match(/\bpart\s+"([^"]+)"/)?.[1]||name,duration:8,
     stages:[[0,'Part inspection']],cameras,highlights:[[0,4,0,1],[4,6,1,1],[6,8,2,1]],
     update(t){return part.dimensions.map(n=>Number(n.toFixed(3))).join(' × ')+' mm'},
     orbit:true}
+}
+function mount({center,along_x,along_z}){
+  const origin=new T.Vector3(...center)
+  const x=new T.Vector3(...along_x).sub(origin).normalize()
+  const z=new T.Vector3(...along_z).sub(origin).normalize()
+  const y=new T.Vector3().crossVectors(z,x).normalize()
+  return new T.Matrix4().makeBasis(x,y,z).setPosition(origin)
+}
+function playAssembly({cad,mesh,root}){
+  const {instances,axes,poses}=assembly
+  const {timeline,highlights}=motion
+  const objects=new Map(), templates=new Map(), drives=[]
+  for(const {id,file,design} of instances){
+    const part=cad[file]
+    const bodies=part.variants?.[design]??part.bodies
+    if(!templates.has(bodies)){
+      const group=new T.Group()
+      for(const body of bodies)group.add(mesh(body,partColor(part)))
+      templates.set(bodies,group)
+    }
+    const object=templates.get(bodies).clone()
+    object.name=id
+    object.userData.file=file
+    objects.set(id,object)
+  }
+  for(const node of instances){
+    const object=objects.get(node.id)
+    if(!node.joint){
+      root.add(object)
+      continue
+    }
+    const base=new T.Group(), drive=new T.Group()
+    base.applyMatrix4(mount(node.parentFrame))
+    object.applyMatrix4(mount(node.childFrame).invert())
+    if(!node.sameWay)object.applyMatrix4(new T.Matrix4().makeRotationX(Math.PI))
+    const parent=node.parent?objects.get(node.parent):root
+    parent.add(base)
+    base.add(drive)
+    drive.add(object)
+    if(node.kind!=='fixed')drives.push({node,drive})
+  }
+  const stages=timeline.flatMap(([at,pose,label],i)=>label||!i?[[at,label||pose]]:[])
+  const keys=Object.keys(axes)
+  function update(t){
+    const end=timeline.findIndex(([at],i)=>i>0&&at>=t)
+    const [a,from]=timeline[end-1], [b,to]=timeline[end]
+    const u=(t-a)/(b-a), k=u**3*(10-15*u+6*u*u)
+    const values=Object.create(null)
+    const metrics=[]
+    for(const key of keys){
+      const {unit,value,limit,label}=axes[key]
+      const start=poses[from][key]??value, finish=poses[to][key]??value
+      const v=start+k*(finish-start)
+      if(limit&&(v<limit[0]-1e-7||v>limit[1]+1e-7))throw Error('Travel outside limits for '+key)
+      values[key]=v
+      metrics.push(label[0].toUpperCase()+label.slice(1)+' '+v.toFixed(1)+(unit==='deg'?'°':' mm'))
+    }
+    for(const {node:{kind,joint},drive} of drives){
+      if(kind!=='prismatic')drive.rotation.z=T.MathUtils.degToRad(values[joint])
+      if(kind!=='revolute')drive.position.z=values[kind==='cylindrical'?joint+'.z':joint]
+    }
+    return metrics.join('   /   ')||instances.length+' components'
+  }
+  update(0)
+  return {title:motion.title||assembly.title,duration:timeline.at(-1)[0],stages,update,
+    cameras:motion.cameras??cameraViews(root,'Overview'),highlights}
 }
 const model=create({T,cad,mesh,root})
 const {title,duration,stages,cameras,highlights}=model
@@ -136,7 +207,7 @@ new ResizeObserver(resize).observe(host)
 resize()
 requestAnimationFrame(tick)
 const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{alpha:false})
-window.studio={duration,highlights:highlights??[[0,duration,0,1]],title,seek,
+window.studio={duration,highlights:highlights??[[0,duration,0,1]],title,seek,root,
   capture(t,view,width,speed=1){
     if(!filming){
       play(false)

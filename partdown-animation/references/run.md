@@ -1,6 +1,6 @@
 # Run the starter or adapt it
 
-The starter handles CAD export, browser packaging, viewer controls, frame capture and encoding. For a new machine the coding model writes the design and its `scene.mjs`. This is an authoring workflow. There is no text-to-machine executable or general assembly solver inside the viewer.
+The starter handles CAD export, browser packaging, viewer controls, frame capture and encoding. The swing clamp uses a Partdown assembly and a [motion timeline](../assets/clamp/motion.json). It runs without project-specific JavaScript.
 
 ## Runtime
 
@@ -8,10 +8,10 @@ The finished HTML opens directly in a WebGL 2 browser. The films play without th
 
 | Tool | Purpose | Tested configuration |
 |---|---|---|
-| [PartUp](https://github.com/pzfreo/partup/releases) | Partdown 2 validation and STEP | `partup` 0.2.19 on PATH |
+| [PartUp](https://github.com/pzfreo/partup/tree/v0.2.23) | Partdown 2 validation, assembly contract, placements and STEP | `partup` 0.2.23 on PATH |
 | [FreeCAD](https://www.freecad.org/) | STEP input and tessellation | FreeCAD 1.1.4 Python 3.11 with `FreeCAD`, `Part` and `MeshPart` |
 | Node.js, Three.js and esbuild | Bundle the local viewer | Node 25.9.0, Three.js 0.186.1 and esbuild 0.28.2 |
-| Playwright and Chromium | Render deterministic browser frames | Playwright 1.62.1 with a local headless Chromium and WebGL 2 |
+| Playwright and Chromium | Render deterministic browser frames | Playwright 1.64.1 with a local headless Chromium and WebGL 2 |
 | [FFmpeg](https://ffmpeg.org/) and ffprobe | H.264 video and decoded frame checks | FFmpeg 7.1 with libx264 |
 
 This version list describes the tested macOS host. Adapt path syntax to the host. Use this project only with source and JavaScript you trust.
@@ -65,12 +65,26 @@ Expected clamp outputs are ten STEP files in `build/STEP/`, one offline viewer, 
 ## Adapt to another description
 
 - **Single part.** In a new project copy `scripts/` and put exactly one `.part` in `Partdown/`. Omit `scene.mjs`. For a trial use `assets/clamp/Partdown/arm.part`. The default camera orbits the part over eight seconds and reports PartUp dimensions.
-- **Assembly.** Start from the clamp's [scene file](../assets/clamp/scene.mjs) for an assembly exported at a known pose. The clamp identifies its unique designs by matching solid volumes and checks its expected body counts. This works for the example. For equal-volume components in a new job, map explicit instance IDs to local meshes and frames. Never infer general identity from volume or STEP ordering.
+- **Assembly.** Put one `.asm` and its sibling parts in `Partdown/`. Use the shared loader below. Omit `scene.mjs`.
 - **Workcell.** Create the process model for the brief. Read [the workcell patterns](workcells.md) for multi-station logic, data flow, validation and recordings. Run just the requested cuts for long sequences.
 
-## Viewer contract
+## Automatic assembly playback
 
-Place the project's inputs under `Partdown/` in a flat directory with distinct stems and relative part references. Store optional project attributions in `Credits.txt`. The builder verifies all sources, tessellates each solid, embeds the CAD text, meshes and notices, and bundles `scene.mjs` with Three.js into the offline viewer.
+Run `partup inspect Partdown/clamp.asm --contract --json` to inspect component files, copies, mount names and joints. The builder also calls `assembly_integrate` through `partup session` to get IDs such as `screws[0]`. PartUp reports frame names in JSON. To obtain their coordinates, the loader measures each mount's origin, +X and +Z in separate in-memory assemblies. The temporary reference solids never enter the project STEP or the viewer.
+
+The viewer places local part meshes by ID. Each child moves with its parent. This supports fixed, revolute, prismatic and cylindrical joints, frame sets, indexed copies, endpoint offsets and the default opposing Z axes. Use numbers or assembly parameter names for part overrides, limits and pose values. A changed part parameter produces a verified export in `build/STEP/variants/`. Use a custom scene for nested or mirrored components, coupled travel or process events.
+
+Edit [motion.json](../assets/clamp/motion.json) in the project root and rerun the builder. Existing projects with `scene.mjs` use the custom path even if a timeline is present.
+
+- `timeline` contains increasing `[seconds, pose, optional stage label]` entries starting at zero. Pose names come from the assembly. The final time sets the duration. Repeat a pose at two times for a hold. An omitted joint coordinate uses its declared position.
+- `title`, `cameras` and `highlights` are optional. The camera and cut formats are listed below. Without a motion file the viewer previews the named poses in source order and returns to the first, spending two seconds per transition. An assembly without poses stays at its declared position.
+- To extend only the seated hold by half a second, add 0.5 s to every timeline time and cut boundary from 5.1 s onward. Keep the earlier times and all poses unchanged.
+
+From the skill root with the same tools and local `node_modules`, run `node tests/clamp.mjs`. The test builds two clean copies and opens them offline. One uses the original slotted workpiece. The other uses a rectangular workpiece with the same volume as the arm. It compares all twelve meshes against PartUp in three poses and checks mid-swing clearance, seated contact, backward seeking and return. These samples do not establish continuous collision clearance.
+
+## Custom scene contract
+
+Place the project's inputs under `Partdown/` in a flat directory with distinct stems and relative part references. Store optional project attributions in `Credits.txt`. For a custom scene the builder verifies all sources, tessellates each solid, embeds the CAD text, meshes and notices, and bundles `scene.mjs` with Three.js into the offline viewer.
 
 | Input to `export function create({T,cad,mesh,root})` | Meaning |
 |---|---|
@@ -78,7 +92,7 @@ Place the project's inputs under `Partdown/` in a flat directory with distinct s
 | `cad['name.part']` or `cad['name.asm']` | Source text under `source`, exact `dimensions` in mm, and `bodies` with each solid's `center`, `volume`, `xyz` and `indices`. An assembly has baked placements. |
 | `mesh(body, color)` | Makes one renderable mesh. Add it to a joint group or the root. Reuse geometry for repeated instances. |
 
-Return an object with these fields. The [clamp example](../assets/clamp/scene.mjs) is a complete implementation.
+Return an object with these fields.
 
 | Field | Example or rule |
 |---|---|
@@ -101,4 +115,4 @@ Use model-specific assertions in the scene or a separate check. The recorder's s
 | Viewer is blank | Inspect the first browser error. Confirm WebGL 2 and the model's initial bounds. Run the recorder only against a freshly built HTML. |
 | Movie capture fails | Check the Chromium executable, WebGL, PNG or JPEG frame output and FFmpeg's libx264 encoder. Preserve the working viewer and report the failed stage. |
 
-For handoff include `Partdown/`, the project prompt, `scene.mjs` if used, `scripts/`, any required asset data and credits, the tool versions and rebuild commands, and the verified outputs. Exclude local caches and `node_modules`. Run from an extracted copy.
+For handoff include `Partdown/`, the project prompt, `motion.json` or `scene.mjs` if used, `scripts/`, any required asset data and credits, the tool versions and rebuild commands, and the verified outputs. Exclude local caches and `node_modules`. Run from an extracted copy.

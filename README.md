@@ -40,7 +40,7 @@ For a new design, replace that example with your own brief. The [clamp prompt](p
 
 ## Build and verify
 
-[PartUp](https://github.com/pzfreo/partup) compiles [Partdown 2](https://pzfreo.github.io/partup/partdown-2/reference/) into STEP geometry. A `.part` defines a reusable design. An `.asm` places instances and describes joints and poses. The project motion code determines when things happen. Three.js renders the scene, and the recorder captures the same motion for video.
+[PartUp](https://github.com/pzfreo/partup) compiles [Partdown 2](https://pzfreo.github.io/partup/partdown-2/reference/) into STEP geometry. A `.part` defines a reusable design. An `.asm` places instances and describes joints and poses. The shared loader uses PartUp 0.2.23 to place each component by ID. The clamp needs no custom JavaScript. Edit [motion.json](Swing%20clamp/motion.json) to set the timing and cameras, then rebuild. Custom scenes remain available for workcell processes. Three.js renders the scene, and the recorder captures the same motion for video.
 
 Follow the [setup and rebuild guide](partdown-animation/references/run.md) for the tool versions, example folder layout and platform paths. The tested setup uses PartUp, FreeCAD's Python environment, Node.js, Three.js, esbuild, Playwright with Chromium, FFmpeg and ffprobe. Start in `partdown-animation/` when following the guide. Once the example directory and tools are ready, run these commands **inside your working copy**.
 
@@ -56,14 +56,14 @@ node scripts/record.mjs full
 node scripts/record.mjs highlights
 ```
 
-The original clamp starter produces ten STEP exports and a nine-second full cycle at 30 fps. The timing exercise above should produce 285 frames instead of 270. The welding cell uses a separate motion program. Editing a STEP file or CSV alone will leave its packaged HTML unchanged.
+The clamp starter produces ten STEP exports and a nine-second full cycle at 30 fps. The timing exercise above should produce 285 frames instead of 270. The welding cell uses a separate motion program. Editing a STEP file or CSV alone will leave its packaged HTML unchanged.
 
 ## What's included
 
 | Location | Contents |
 | --- | --- |
 | [partdown-animation/](partdown-animation/) | Portable skill, build and recording scripts, example CAD and [workcell guide](partdown-animation/references/workcells.md). Copy this folder to use the skill on its own. |
-| [Swing clamp/](Swing%20clamp/) | [Editable CAD](Swing%20clamp/Partdown/), [motion code](Swing%20clamp/scene.mjs), STEP snapshots, an animated GLB, the [adjustable clamp viewer](Swing%20clamp/Swing%20clamp.html), the [arm inspection viewer](Swing%20clamp/build/Swing%20arm.html) and films. |
+| [Swing clamp/](Swing%20clamp/) | [Editable CAD](Swing%20clamp/Partdown/), [timing and cameras](Swing%20clamp/motion.json), STEP snapshots, an animated GLB, the [adjustable clamp viewer](Swing%20clamp/Swing%20clamp.html), the [arm inspection viewer](Swing%20clamp/build/Swing%20arm.html) and films. |
 | [Welding/](Welding/) | [Station layout](Welding/floor_cell.asm), equipment, STEP, [motion schedule](Welding/motion_schedule.json), [robot joint samples](Welding/joint_samples.csv), [weld map](Welding/weld_map.csv), interactive viewer and film. |
 
 The two examples contain **39 distinct part files and 9 assemblies**. The skill includes its own copies so it can travel independently. These examples illustrate machine motion. Production throughput and machine safety require separate engineering validation.
