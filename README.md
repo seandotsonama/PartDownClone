@@ -2,7 +2,7 @@
 
 Turn a description of a part, mechanism or workcell into editable Partdown CAD, an interactive 3D viewer and an MP4. Use the same instructions with ChatGPT, Gemini or another language model.
 
-**[Download the complete ZIP](https://github.com/seandotsonama/PartDownClone/releases/latest/download/PartDownClone.zip)** · [Copy the build prompt](Partdown-prompt.md) · [Read the skill](partdown-animation/SKILL.md) · [Follow the build guide](partdown-animation/references/run.md)
+**[Download the current skill](partdown-animation.zip)** · [Original examples ZIP](https://github.com/seandotsonama/PartDownClone/releases/latest/download/PartDownClone.zip) · [Copy the build prompt](Partdown-prompt.md) · [Read the skill](partdown-animation/SKILL.md) · [Follow the build guide](partdown-animation/references/run.md)
 
 | Swing clamp | Floor-pan welding cell |
 | --- | --- |
@@ -19,7 +19,14 @@ The included viewers run offline. You can watch the MP4s without installing CAD 
 
 ## Make your own model
 
-Use the [current standalone skill ZIP](partdown-animation.zip) for new animations and revisions. The starter allows [up to 1 mm of general overlap](partdown-animation/references/run.md#overlap-limit-for-every-animation). It checks required contacts and pass-throughs separately throughout the cycle, including motion between samples and hardware hidden by cutaways. It verifies the expected inventory and process events before replacing a viewer and again before recording. Rebuild older projects with the current scripts. Custom scenes must declare an independent inventory, schedule and [transfer and containment checks](partdown-animation/references/run.md#transfers-and-containment). Verify the last point of support, velocity through handoffs, actual openings, moving film, seal clearance and the motion and settling of each loose item wherever applicable. Specify the checks for [automatic assemblies](partdown-animation/references/run.md#required-checks-for-automatic-assemblies) or [custom scenes](partdown-animation/references/run.md#required-checks-for-a-custom-scene). The earlier release contains the original worked examples.
+Use the [standalone skill ZIP](partdown-animation.zip) for new work and revisions. Copy its current scripts when rebuilding an older project. The recorder checks that the viewer contains the same physics checker. The original examples are historical builds.
+
+Every export requires the [full-cycle checks](partdown-animation/SKILL.md#mandatory-physics-and-pass-through-checks), including hidden equipment, required contacts and paths between samples. General overlap is limited to 1.00 mm. A pass-through fails at any depth. Follow the [assembly guide](partdown-animation/references/run.md#required-checks-for-automatic-assemblies) or the [custom scene guide](partdown-animation/references/run.md#required-checks-for-a-custom-scene). For custom scenes declare all ramps, transfers and containment operations.
+
+- Check [each conveyor speed change](partdown-animation/references/run.md#conveyor-speed-changes), every drum and every supported load. Velocity error must stay below 1 mm/s at the measured points. Verify relative rotation of grips and assemblies.
+- Verify [support loss, handoff velocity, openings, moving film and seals](partdown-animation/references/run.md#transfers-and-containment). Each loose item must stay supported and below 2 mm/s relative to its container, including rotation, over the final 50 ms of playback and independently over the final 50 ms of any saved motion.
+
+When a project exposes a reusable physics failure, [include the shared fix and regression in the same change](AGENTS.md).
 
 Start with two small text files. [SKILL.md](partdown-animation/SKILL.md) teaches the model the Partdown syntax, motion workflow and checks. [Partdown-prompt.md](Partdown-prompt.md) is the job request. Replace its bracketed brief with your description. Include dimensions, units, what stays fixed, what moves, the operating sequence and anything the model must preserve.
 

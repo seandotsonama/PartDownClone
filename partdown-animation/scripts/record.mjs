@@ -1,6 +1,7 @@
 import {chromium} from 'playwright'
 import {execFileSync,spawn} from 'node:child_process'
-import {mkdirSync,writeFileSync,renameSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {once} from 'node:events'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -21,12 +22,18 @@ try {
   await page.route(/^https?:/,r=>r.abort())
   await page.goto(pathToFileURL(resolve(mode==='check' && process.argv[3] ? process.argv[3] : 'build/Viewer.html')).href)
   if(errors.length)throw Error(errors.join('\n'))
-  const report=await page.evaluate(()=>{
+  const checker=createHash('sha256').update(readFileSync(new URL('./physics.mjs',import.meta.url))).digest('hex')
+  const report=await page.evaluate(checker=>{
+    if(document.querySelector('meta[name="physics-source"]')?.content!==checker)
+      throw Error('Outdated physics checks. Rebuild with the current skill.')
     if(!window.studio?.checkMotion)throw Error('Missing physics checks. Rebuild with the current skill.')
     return window.studio.checkMotion()
-  })
+  },checker)
   if(!report?.samples||report.overlapLimitMm!==overlapLimit||!report.bodies||!report.reverseSeeks||!report.directSeeks||
      !Number.isInteger(report.transfers)||!Number.isInteger(report.enclosures)||
+     !Number.isInteger(report.ramps)||!Number.isInteger(report.drivenLoads)||!Number.isInteger(report.looseItems)||
+     !Number.isFinite(report.peakDriveError)||report.peakDriveError<0||report.peakDriveError>=1||
+     !Number.isFinite(report.peakRestSpeed)||report.peakRestSpeed<0||report.peakRestSpeed>=2||
      !Number.isFinite(report.peakVelocityError)||!Number.isFinite(report.peakWallOverlap)||
      report.intervals!==report.samples-1||!(report.hz>=60)||!Number.isFinite(report.peakRelativeTravelMm))
     throw Error('Incomplete physics checks. Rebuild with the current skill.')

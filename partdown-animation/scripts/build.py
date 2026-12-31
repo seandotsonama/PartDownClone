@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -98,6 +99,7 @@ def build():
         sys.exit(result.stderr)
     payload = json.dumps(dict(cad=data, notices=notices, assembly=assembly, motion=motion), separators=(',', ':'), allow_nan=False).encode()
     html = (scripts / 'viewer.html').read_text(encoding='utf-8')
+    html = html.replace('__CHECKER__', hashlib.sha256(Path('scripts/physics.mjs').read_bytes()).hexdigest())
     html = html.replace('__DATA__', base64.b64encode(payload).decode())
     html = html.replace('__APP__', result.stdout.replace('</script', r'<\/script'))
     with TemporaryDirectory(dir='build') as folder:
