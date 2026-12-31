@@ -25,7 +25,7 @@ const model={
     load.position.z=1
   },
   physics:{
-    inventory:['tip','guard','workpiece'],events:[],hz:60,tolerance:.001,maxTravel:.5,transfers:[],containment:[],
+    inventory:['tip','guard','workpiece'],events:[],hz:60,tolerance:.001,maxTravel:.5,transfers:[],containment:[],ramps:[],
     cutaway:id=>id==='guard',
     expected:()=>({contacts:[],flights:[],completed:[],grips:{workpiece:'tip'}}),
     inspect:()=>({contacts:{},flights:{},completed:[],grips:{workpiece:'tip'}}),
@@ -43,6 +43,12 @@ guard.position.y=7
 const move=model.update
 model.update=t=>{move(t);load.position.z+=10*t}
 assert.throws(()=>verifyMotion(root,model),/Slipped attachment workpiece to tip/)
+model.update=t=>{move(t);root.rotation.set(70*t,-170*t,91*t)}
+assert(verifyMotion(root,model).samples>0)
+model.update=t=>{move(t);root.rotation.set(70*t,-170*t,91*t);load.rotation.z=2*t}
+assert.throws(()=>verifyMotion(root,model),/Slipped attachment workpiece to tip/)
+root.rotation.set(0,0,0)
+load.rotation.z=0
 model.update=move
 assert.deepEqual(verifyMotion(root,model),pathCheck)
 
@@ -64,7 +70,7 @@ const drop={
   duration:.2,stages:[[0,'Release'],[.1,'Seat']],
   update(t){pad.position.set(0,0,height(t));roller.rotation.y=t*4},
   physics:{
-    inventory:['pad','plate','drum','stop'],events:[.1],tolerance:.001,maxTravel:2,transfers:[],containment:[],
+    inventory:['pad','plate','drum','stop'],events:[.1],tolerance:.001,maxTravel:2,transfers:[],containment:[],ramps:[],
     rollers:{drum:{center:[0,0,0],axis:[0,1,0],normal:[0,0,1],direction:[1,0,0],radius:2,travel:t=>8*t}},
     trajectories:{pad:{start:0,fps:120,poses,release:0,impact:12,maxSpeed:1100,restSpeed:1,floor:'plate',contact:'seat'}},
     expected:t=>({contacts:t>=.1?['seat']:[],flights:t<.1?['pad']:[],completed:[]}),
@@ -103,7 +109,42 @@ const shift=(o,k,d)=>()=>{
   o.position[k]+=d
   return ()=>{o.position[k]=old}
 }
+const conveyor=new T.Group(),belt=new T.Mesh(new T.BoxGeometry(28,5,.4))
+belt.name='belt'
+belt.position.z=-.2
+roller.position.set(-16,0,-2)
+conveyor.add(roller,belt,load)
+const fraction=t=>Math.min(1,Math.max(0,(t-.05)/.1))
+const speed=t=>100*fraction(t)**2*(3-2*fraction(t))
+let travel=t=>10*fraction(t)**3*(1-fraction(t)/2)+100*Math.max(0,t-.15)
+const drive={
+  duration:.2,stages:[[0,'Start']],
+  update(t){load.position.set(travel(t),0,.2);roller.rotation.y=travel(t)/2},
+  physics:{
+    inventory:['belt','drum','workpiece'],events:[],maxTravel:2,tolerance:.001,transfers:[],containment:[],
+    rollers:{drum:{...drop.physics.rollers.drum,travel:t=>travel(t)}},
+    ramps:[{rollers:['drum'],start:.05,end:.15,speed,loads:{workpiece:'belt contact'}}],
+    expected:()=>({contacts:['belt contact'],completed:[],flights:[]}),
+    inspect:(t,b)=>({contacts:{'belt contact':b.get('workpiece').min.z-b.get('belt').max.z},completed:[],flights:{}}),
+    faults:[model.physics.faults[0],{at:.09,expect:'Drive slip workpiece',inject:shift(load,'x',.1)}]
+  }
+}
+const driven=verifyMotion(conveyor,drive)
+assert(driven.ramps===1&&driven.drivenLoads===1&&driven.peakDriveError<1)
+const ramps=drive.physics.ramps
+delete drive.physics.ramps
+assert.throws(()=>verifyMotion(conveyor,drive),/Declare transfers, containment and ramps/)
+drive.physics.ramps=[]
+assert.throws(()=>verifyMotion(conveyor,drive),/Undeclared speed change on drum/)
+drive.physics.ramps=ramps
+const smooth=travel
+travel=t=>100*Math.max(0,t-.05)
+assert.throws(()=>verifyMotion(conveyor,drive),/Drive velocity drum/)
+travel=smooth
+assert.deepEqual(verifyMotion(conveyor,drive),driven)
+
 let incoming=40
+const saved={start:.15,fps:120,poses:Array.from({length:9},(_,i)=>[4+i/3,0,1,0,0,0,1])}
 const fill={
   duration:.2,stages:[[0,'Feed'],[.05,'Drop'],[.11,'Seal']],
   update(t){
@@ -112,16 +153,17 @@ const fill={
     pouch.position.set(40*dt,0,20)
   },
   physics:{
-    inventory:['gate','piece','pouch'],events:[.05,.15],tolerance:.005,maxTravel:.5,
+    inventory:['gate','piece','pouch'],events:[.05,.15],tolerance:.005,maxTravel:.5,ramps:[],
     transfers:[{part:'piece',at:.05,step:.002,velocity:[40,0,0],speedTolerance:.01,
       support(t,b){return {overlap:b.get('gate').max.x-b.get('piece').min.x,gap:b.get('piece').min.z-b.get('gate').max.z}}}],
     containment:[{part:'piece',wall:'pouch',start:.05,end:.2,axis:[0,0,1],
-      loose:{settle:.15,restSpeed:1,contacts:['floor']},
+      loose:{settle:.15,restSpeed:2,contacts:['floor'],moves:[[.05,.15]],saved},
       seal:{start:.11,end:.14,clearance:(t,b)=>b.get('pouch').max.z-1-b.get('piece').max.z}}],
     expected:t=>({contacts:t<.05?['ledge']:t>=.15?['floor']:[],flights:t>=.05&&t<.15?['piece']:[],completed:[]}),
     inspect(t,b){
       const bottom=b.get('piece').min.z
-      return {contacts:t<.05?{ledge:bottom-b.get('gate').max.z}:t>=.15?{floor:bottom-b.get('pouch').min.z}:{},
+      const gap=bottom-b.get('pouch').min.z
+      return {contacts:t<.05?{ledge:bottom-b.get('gate').max.z}:t>=.15&&gap<.005?{floor:gap}:{},
         flights:t>=.05&&t<.15?{piece:{origin:[0,0,50.05],velocity:[40,0,0],seconds:t-.05,center:piece.position.toArray()}}:{},completed:[]}
     },
     faults:[
@@ -130,12 +172,14 @@ const fill={
       {at:.05,expect:'Incorrect support release piece',inject:shift(gate,'x',.1)},
       {at:.07,expect:'Invalid free fall piece',inject:shift(piece,'z',1)},
       {at:.12,expect:'Blocked seal piece',inject:shift(piece,'z',13)},
-      {at:.18,expect:'Wall crossing piece',inject:shift(piece,'x',6.0001)}
+      {at:.18,expect:'Wall crossing piece',inject:shift(piece,'x',6.0001)},
+      {at:.19,expect:'Unsupported loose item piece',inject:shift(piece,'z',.2)}
     ]
   }
 }
 const packed=verifyMotion(packing,fill)
 assert(packed.transfers===1&&packed.enclosures===1&&packed.peakVelocityError<.01)
+assert(packed.looseItems===1&&packed.cachedPoses===9&&packed.peakRestSpeed<.001)
 const inspect=fill.physics.inspect
 fill.physics.inspect=(t,b)=>{
   const state=inspect(t,b)
@@ -148,18 +192,32 @@ incoming=30
 assert.throws(()=>verifyMotion(packing,fill),/Transfer velocity piece/)
 incoming=40
 const loose=fill.physics.containment[0].loose
+delete loose.saved
+assert.throws(()=>verifyMotion(packing,fill),/Missing loose item checks piece/)
+loose.saved=saved
+saved.poses.at(-1)[0]+=.5
+assert.throws(()=>verifyMotion(packing,fill),/Unsettled loose item piece/)
+saved.poses.at(-1)[0]-=.5
 loose.contacts=['absent']
 assert.throws(()=>verifyMotion(packing,fill),/Unsupported loose item piece/)
 loose.contacts=['floor']
 const advance=fill.update
+loose.saved=null
+fill.update=t=>{advance(t);piece.rotation.z=2*Math.max(0,t-.15)}
+assert.throws(()=>verifyMotion(packing,fill),/Unsettled loose item piece/)
+piece.rotation.z=0
 fill.update=t=>{advance(t);piece.position.x+=10*Math.max(0,t-.15)}
 assert.throws(()=>verifyMotion(packing,fill),/Unsettled loose item piece/)
 fill.update=advance
 loose.settle=.19
+assert.throws(()=>verifyMotion(packing,fill),/Missing loose item checks piece/)
+fill.duration=fill.physics.containment[0].end=.25
 loose.moves=[[.05,.15],[.15,.19]]
 assert.throws(()=>verifyMotion(packing,fill),/Fixed loose item piece/)
+fill.duration=fill.physics.containment[0].end=.2
 loose.settle=.15
-delete loose.moves
+loose.moves=[[.05,.15]]
+loose.saved=saved
 const surface=pouch.geometry.attributes.position
 const sides=Array.from({length:surface.count},(_,i)=>surface.getX(i))
 let intrusion=1
@@ -187,7 +245,7 @@ const passage={
   duration:1/60,stages:[[0,'Through rim']],
   update(t){link.position.set(cross?1.35*Math.sin(60*Math.PI*t):0,0,2-240*t)},
   physics:{
-    inventory:['tip','bore'],tolerance:.001,maxTravel:.1,events:[],transfers:[],
+    inventory:['tip','bore'],tolerance:.001,maxTravel:.1,events:[],transfers:[],ramps:[],
     containment:[{part:'tip',wall:'bore',axis:[0,1,0],start:0,end:1/60,loose:false}],
     expected:()=>({contacts:[],completed:[],flights:[]}),inspect:()=>({contacts:{},completed:[],flights:{}}),
     faults:[{at:0,expect:'Visibility mismatch for tip',inject(){link.visible=false;return ()=>{link.visible=true}}},
