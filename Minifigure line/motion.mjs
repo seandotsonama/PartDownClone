@@ -311,8 +311,9 @@ return function update(t,L){
  const cx=cX+tray,cy=cY-242*transfer,cz=921+120*loadC+6*f(54.22,55.04)
  pos(cc.nest,0,-242*transfer,0)
  pos(cc.hiprest,0,77*f(58.5,59.45),0)
+ let legOwner=t<52.42?'locators':t<55.04?'pickup':'fixture'
  if(ct<0)pos(hip,cx,cy,cz)
- else carrying(hip,'C0',ct)
+ else legOwner=carrying(hip,'C0',ct)==='released'?'tote':'belt'
  for(let [i,s] of sides.entries()){
   cc['piston'+i].position.x=ms[i]*(close-back)
   legs[i].position.set(s*(80.5-64*close),0,0).applyQuaternion(hip.quaternion).add(hip.position)
@@ -341,7 +342,7 @@ return function update(t,L){
   pose:out.quaternion.toArray(),tilt:hip.quaternion.toArray(),other:partner.position.toArray(),
   blanks:blank.map(([o])=>o.position.toArray()),lanePositions:lanes.flat().map(o=>o.position.toArray()),
   tools:[aa.ap1.position.z,aa.ap2.position.z,bb.bp.position.z],film:[state.web,state.rollAngle],
-  owner:[headOwners[0],t<35.31?'shoulder slides':'body',t<40.12?'spiral or stop':t<41.53?'swing':t<43.91?'wrist guide':'body',t<52.42?'locators':t<55.04?'pickup':t<60.92?'fixture':t<63.22?'belt':'tote'],
+  owner:[headOwners[0],t<35.31?'shoulder slides':'body',t<40.12?'spiral or stop':t<41.53?'swing':t<43.91?'wrist guide':'body',legOwner],
   slides:sides.map((s,i)=>cc['piston'+i].position.x),arms:arms.map(o=>o.position.toArray()),hands:hands.map(o=>o.position.toArray()),body:item.position.toArray(),
   legTool:cc.pickup.position.toArray(),hip:hip.position.toArray(),legs:legs.map(o=>o.position.toArray()),press:state.press,
   pocket:state.pocket,joins:[
