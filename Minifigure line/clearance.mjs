@@ -186,7 +186,7 @@ export function clearance(T,data,node,root){
   if(!a.history||!b.history||a.travel+b.travel<resolution)return depth
   const before=dif.subVectors(b.prev.point,a.prev.point).applyQuaternion(q.copy(a.prev.q).invert())
   const after=localDir.subVectors(b.point,a.point).applyQuaternion(q.copy(a.q).invert())
-  const turn=q.copy(a.prev.q).invert().multiply(b.prev.q).angleTo(relative.copy(a.q).invert().multiply(b.q))
+  const turn=q.copy(a.prev.q).invert().multiply(b.prev.q).normalize().angleTo(relative.copy(a.q).invert().multiply(b.q).normalize())
   if(turn<1e-7&&before.distanceToSquared(after)<1e-12)return depth
   const steps=Math.ceil((a.travel+b.travel)/Math.max(resolution,Math.min(4,(a.width+b.width)/3)))
   for(let i=1;i<steps;i++){

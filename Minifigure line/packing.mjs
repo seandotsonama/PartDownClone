@@ -130,7 +130,7 @@ pos(nextBottom,3900,0,907)
 return (t,state,f,u,pulse)=>{
  let p=0
  for(let i=0;i<4;i++)p+=750*f(71.0+i*1.8,71.8+i*1.8)
- p+=389*f(78.1,79.25)+Math.min(372,335*Math.max(0,t-87.64))
+ p+=389*f(78.1,79.25)+transport.distance('D',t-87.64)
  let count=0,items=[]
  separators.forEach((o,i)=>{
   const x=p+375*(i-11);o.position.x=x;o.visible=x>=-375&&x<3724
@@ -168,8 +168,9 @@ return (t,state,f,u,pulse)=>{
  let packX=3900+122*drop,packZ=900-draw/2-173.5*drop,tilt=-H*drop
  pos(bag,packX,0,packZ,0,tilt)
  const run=Math.max(0,t-93.72)
+ let pouches=0
  if(t>=93.72){
-  transport.pose(bag,'E0',run)
+  pouches=+(transport.pose(bag,'E0',run)==='released')
   packX=bag.position.x;packZ=bag.position.z
  }
  const take=transport.distance('E',run)
@@ -220,6 +221,6 @@ return (t,state,f,u,pulse)=>{
  }
 
  let follow=f(87.56,88.65),descend=f(88.53,89.61)
- Object.assign(state,{count,pocket:p,packX,packZ,take,pieces:items,pouches:t>=96.22?1:0,jaws:shut,fillX:3440+460*follow,web:travel,rollAngle:ee.roll.rotation.y,fillZ:1854-174*follow-900*descend})
+ Object.assign(state,{count,pocket:p,packX,packZ,take,pieces:items,pouches,jaws:shut,fillX:3440+460*follow,web:travel,rollAngle:ee.roll.rotation.y,fillZ:1854-174*follow-900*descend})
 }
 }
