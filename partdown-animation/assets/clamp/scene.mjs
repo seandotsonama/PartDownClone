@@ -48,19 +48,62 @@ export function create({T, cad, mesh, root}) {
   }
   if (Math.abs(gap-open[1])>0.02 || Math.abs(center.x)>0.02 || Math.abs(center.y-target.x)>0.02)
     throw Error('The default STEP pose must be open on the world Z axis.')
-  for (let k=0;k<=540;k++) {
-    const [angle,z]=position(k/60)
-    if (z < -1e-6 || z>18.000001 || angle< -1e-6 || angle>90.000001 || angle>0.00001 && z<17.99999)
-      throw Error('Travel limit or swing clearance failed.')
+  function radii(id) {
+    const points=handles[id].geometry.attributes.position
+    return Array.from({length:points.count},(_,i)=>[Math.hypot(points.getX(i),points.getY(i)),points.getZ(i)])
   }
-  update(4.5)
-  root.updateMatrixWorld(true)
-  const contact=bounds('pad'), c=contact.getCenter(new T.Vector3())
-  if (Math.abs(contact.min.z-blank.max.z)>0.02 || Math.hypot(c.x-target.x,c.y-target.y)>0.02)
-    throw Error('Pad does not seat at the workpiece center.')
-  update(0)
+  const shaft=radii('spindle')
+  const armBase=bounds('arm').min.z
+  const journal=Math.max(...shaft.filter(([,z])=>z<armBase).map(([r])=>r))
+  const outer=Math.max(...shaft.map(([r])=>r))
+  const bores={}
+  for (const id of ['guide','collar']) bores[id]=Math.min(...radii(id).map(([r])=>r))
+  const headBottom=Math.min(...shaft.filter(([r])=>r>journal+0.02).map(([,z])=>z))
+  const liftFault=delta=>()=>{
+    const z=pivot.position.z
+    pivot.position.z+=delta
+    return ()=>{pivot.position.z=z}
+  }
+  const physics={
+    hz:120, maxTravel:1.5, tolerance:0.02, events:motion.map(([t])=>t),
+    refine(a,b,t,boxA,boxB){
+      const pair=[a,b].sort().join('/')
+      if (handles[a].matrixWorld.equals(handles[b].matrixWorld) &&
+          /^(arm\/(shoe|spindle)|(deck|guide)\/screw(-[234])?)$/.test(pair)) return 0
+      if (a!=='spindle' && b!=='spindle') return
+      const other=a==='spindle'?b:a, fixture=a==='spindle'?boxB:boxA
+      if (other.startsWith('screw')) return fixture.distanceToPoint(new T.Vector3(0,0,fixture.max.z))-outer
+      if (other in bores) return Math.min(bores[other]-journal,headBottom+pivot.position.z-fixture.max.z)
+    },
+    inspect(t,boxes){
+      const [angle,lift]=position(t)
+      const tip=boxes.get('pad'), work=boxes.get('blank')
+      const distance=tip.min.z-work.max.z, point=tip.getCenter(new T.Vector3())
+      const seated=t>=motion[4][0] && t<=motion[5][0]
+      if (seated && Math.hypot(point.x-target.x,point.y-target.y)>0.02)
+        throw Error('Off-center pad at '+t)
+      if ((!seated && Math.abs(distance-lift)>0.02) || lift< -1e-6 || lift>18.000001 || angle< -1e-6 || angle>90.000001 || angle>0.00001 && lift<17.99999)
+        throw Error('Bad support, travel or swing clearance at '+t)
+      if (pivot.position.x || pivot.position.y || pivot.rotation.x || pivot.rotation.y ||
+          Math.abs(pivot.rotation.z-(angle-open[0])*Math.PI/180)>1e-8 ||
+          Object.values(handles).some(o=>!o.matrix.equals(identity)))
+        throw Error('Clamp alignment changed at '+t)
+      const contacts={'blank on deck':work.min.z-boxes.get('deck').max.z}
+      if (seated) contacts['pad on blank']=distance
+      return {angle,lift,distance,seated,support:'deck',contacts,completed:[],flights:{}}
+    },
+    faults:[
+      {at:motion[4][0],inject:liftFault(-1),expect:'Interference between blank and pad'},
+      {at:motion[4][0],inject:liftFault(1),expect:'Missed contact pad on blank'},
+      {at:motion[2][0],inject(){
+        handles.blank.visible=false
+        return ()=>{handles.blank.visible=true}
+      },expect:'Visibility mismatch for blank'}
+    ]
+  }
+  const identity=new T.Matrix4()
   return {
-    title:'Swing clamp', duration:9, stages, update,
+    title:'Swing clamp', duration:motion.at(-1)[0], stages, update, physics,
     cameras:[
       ['Overview',[268,-315,262],[36,9,42]],
       ['Contact',[192,-155,112],[77,0,48]],

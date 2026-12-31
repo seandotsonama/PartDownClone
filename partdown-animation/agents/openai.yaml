@@ -1,4 +1,4 @@
 interface:
   display_name: "Partdown Animation"
   short_description: "Build editable CAD, interactive 3D models and MP4s"
-  default_prompt: "Use $partdown-animation to build my description into editable Partdown files, an offline 3D viewer and an MP4, then verify the result."
+  default_prompt: "Use $partdown-animation to build my description into editable Partdown files, an offline 3D viewer and an MP4, with full-cycle physics and clearance checks."

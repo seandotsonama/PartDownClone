@@ -43,9 +43,11 @@ At 32.1562 s, both W01 and W02 are recorded and only XM01 has joined. The next f
 
 ## Check a new cell
 
+Apply the [mandatory physics checks](../SKILL.md#mandatory-physics-and-pass-through-checks) to every new cell and revision. Use the [viewer contract](run.md#required-checks-for-a-custom-scene) or enforce equivalent tests in the project renderer. Keep each stamping, tool, robot link and obstruction in the collision check even when the camera cuts away. Test all four stampings through the roll, simultaneous robot moves and both transfers. For this example, make a missed grip, a premature join and a tool crossing the fixture fail for their respective reasons.
+
 - Compare an editable CAD dimension to a dependent motion target. In the clamp, reducing the reach from 92 to 72 mm should bring the aligned pad 20 mm closer to the pivot. Update any corresponding part defaults or overrides before rebuilding.
 - Check the approach, grip, lift, roll, seating, release and tool withdrawal. Verify both the robot links and the carried material. Check the actual mounting and swing axes. A belt drum must rotate around its own fixed longitudinal axis.
-- Test immediately before, at and after every transfer, joining event and reset. Compare direct seeks with ordinary playback. Count parts and check for duplicate locations. Report the time sampling and any unresolved clearances.
+- Test immediately before, at and after every transfer, joining event and reset. Compare direct seeks with ordinary playback. Count parts and check for duplicate locations. Resolve possible intersections before accepting the animation and report the sampling, contact pairs and tolerances.
 - Review the wide shot, gripper close-up, electrode contact and finished product in the encoded film. Describe the result as a concept study unless the evidence supports stronger claims.
 
 The [starter workflow](run.md) rebuilds the clamp. For the existing welding model, open `Welding/Welding cell.html` in the project archive. Its embedded viewer uses the original animation. Editing the CAD or CSV alone does not update that HTML. A new cell needs its own program linking the geometry, schedule and viewer.
