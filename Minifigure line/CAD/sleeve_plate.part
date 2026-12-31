@@ -1,0 +1,11 @@
+partdown 2
+part "Sleeve Plate" {
+  material "Anodized aluminium"
+  color "#b6cbd4"
+  param w: length = 690.1999999999999
+  param h: length = 7
+  param rad: length = 662.3199999999999
+  sketch outline on xy { face = circle(d: w) - circle(d: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

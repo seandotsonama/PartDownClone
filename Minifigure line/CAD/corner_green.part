@@ -1,0 +1,12 @@
+partdown 2
+part "Corner Green" {
+  material "Polymer"
+  color "#1ca57b"
+  param w: length = 661
+  param h: length = 16
+  param dep: length = 201
+  param rad: length = 2
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

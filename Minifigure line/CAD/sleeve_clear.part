@@ -1,0 +1,11 @@
+partdown 2
+part "Sleeve Clear" {
+  material "Polymer"
+  color "#90dbe6"
+  param w: length = 694
+  param h: length = 7
+  param rad: length = 232.56000000000003
+  sketch outline on xy { face = circle(d: w) - circle(d: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

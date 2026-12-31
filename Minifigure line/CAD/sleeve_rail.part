@@ -1,0 +1,11 @@
+partdown 2
+part "Sleeve Rail" {
+  material "Anodized aluminium"
+  color "#7c9caa"
+  param w: length = 489.59999999999997
+  param h: length = 11
+  param rad: length = 462.40000000000003
+  sketch outline on xy { face = circle(d: w) - circle(d: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

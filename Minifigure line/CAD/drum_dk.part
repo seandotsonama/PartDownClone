@@ -1,0 +1,10 @@
+partdown 2
+part "Drum Dk" {
+  material "Anodized aluminium"
+  color "#284655"
+  param w: length = 94
+  param h: length = 38
+  sketch outline on xy { face = circle(d: w) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

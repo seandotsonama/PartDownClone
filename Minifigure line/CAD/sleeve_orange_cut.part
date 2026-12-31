@@ -1,0 +1,13 @@
+partdown 2
+part "Sleeve Orange Cut" {
+  material "Polymer"
+  color "#f07831"
+  param w: length = 54
+  param h: length = 38
+  param rad: length = 44
+  param edge: length = 1
+  sketch outline on xy { face = circle(d: w) - circle(d: rad) }
+  solid = extrude(outline, h)
+  finish = chamfer(edges(solid.top + solid.bottom, solid.sides), edge)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

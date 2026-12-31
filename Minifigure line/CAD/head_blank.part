@@ -1,0 +1,17 @@
+partdown 2
+part "Head Blank" {
+  material "Polymer"
+  color "#ffc429"
+  param dia: length = 42
+  param h: length = 42
+  param stud: length = 22
+  sketch plan on xy { disk = circle(d: dia) }
+  body = extrude(plan, h)
+  trim = chamfer(edges(body.top + body.bottom, body.sides), 3.4)
+  frame cap = place(origin: [0, 0, h], z: [0, 0, 1], x: [1, 0, 0])
+  sketch crown on cap { rim = circle(d: stud) - circle(d: stud - 7) }
+  boss = extrude(crown, 6)
+  frame socket = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  bore = hole(socket, at: [0, 0], d: 20, depth: 15)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

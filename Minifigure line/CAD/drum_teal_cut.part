@@ -1,0 +1,12 @@
+partdown 2
+part "Drum Teal Cut" {
+  material "Anodized aluminium"
+  color "#008b85"
+  param w: length = 42
+  param h: length = 25
+  param edge: length = 2
+  sketch outline on xy { face = circle(d: w) }
+  solid = extrude(outline, h)
+  finish = chamfer(edges(solid.top + solid.bottom, solid.sides), edge)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

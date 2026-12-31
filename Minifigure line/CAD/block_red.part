@@ -1,0 +1,11 @@
+partdown 2
+part "Block Red" {
+  material "Polymer"
+  color "#ef503a"
+  param w: length = 16
+  param h: length = 234
+  param dep: length = 261
+  sketch outline on xy { face = rect(w, dep) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

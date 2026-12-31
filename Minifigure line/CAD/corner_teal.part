@@ -1,0 +1,12 @@
+partdown 2
+part "Corner Teal" {
+  material "Anodized aluminium"
+  color "#008b85"
+  param w: length = 66
+  param h: length = 27
+  param dep: length = 71
+  param rad: length = 3
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

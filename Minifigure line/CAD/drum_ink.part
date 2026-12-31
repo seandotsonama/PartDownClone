@@ -1,0 +1,10 @@
+partdown 2
+part "Drum Ink" {
+  material "Polymer"
+  color "#121927"
+  param w: length = 5
+  param h: length = 3
+  sketch outline on xy { face = circle(d: w) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

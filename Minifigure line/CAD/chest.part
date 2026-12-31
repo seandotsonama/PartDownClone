@@ -1,0 +1,17 @@
+partdown 2
+part "Chest" {
+  material "Polymer"
+  color "#f8f9ef"
+  param w: length = 64
+  param dep: length = 34
+  param h: length = 56
+  sketch front on xy { shell = polygon([[-w / 2, 0], [w / 2, 0], [w / 2 - 8, h], [-w / 2 + 8, h]]) }
+  body = extrude(front, dep)
+  trim = chamfer(edges(body.top + body.bottom, body.sides), 2)
+  frame shoulder = place(origin: [w / 2 + 1, 41, dep / 2], z: [1, 0, 0], x: [0, 1, 0])
+  bore = hole(shoulder, at: [0, 0], d: 11)
+  frame base = place(origin: [0, 0, dep / 2], z: [0, -1, 0], x: [1, 0, 0])
+  sketch mount on base { seat = rect(38, 20, corner: 3) }
+  hollow = cut(mount, depth: 22)
+  frame root = place(origin: [0, 0, dep / 2], z: [0, 0, 1], x: [1, 0, 0])
+}
