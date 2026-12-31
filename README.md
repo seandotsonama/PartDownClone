@@ -19,7 +19,7 @@ The included viewers run offline. You can watch the MP4s without installing CAD 
 
 ## Make your own model
 
-Use the [current standalone skill ZIP](partdown-animation.zip) for new animations and revisions. Its starter checks every cycle for interference, missing parts and required contacts before accepting the viewer or recording a film. Specify the checks for [automatic assemblies](partdown-animation/references/run.md#required-checks-for-automatic-assemblies) or [custom scenes](partdown-animation/references/run.md#required-checks-for-a-custom-scene). The earlier release contains the original worked examples.
+Use the [current standalone skill ZIP](partdown-animation.zip) for new animations and revisions. Its starter checks the full cycle, including motion between samples and hardware hidden by cutaways. It verifies the expected inventory and process events before replacing a viewer and again before recording. Rebuild older projects with the current scripts. Custom scenes must now declare an independent inventory and schedule. Specify the checks for [automatic assemblies](partdown-animation/references/run.md#required-checks-for-automatic-assemblies) or [custom scenes](partdown-animation/references/run.md#required-checks-for-a-custom-scene). The earlier release contains the original worked examples.
 
 Start with two small text files. [SKILL.md](partdown-animation/SKILL.md) teaches the model the Partdown syntax, motion workflow and checks. [Partdown-prompt.md](Partdown-prompt.md) is the job request. Replace its bracketed brief with your description. Include dimensions, units, what stays fixed, what moves, the operating sequence and anything the model must preserve.
 

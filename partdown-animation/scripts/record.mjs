@@ -24,7 +24,9 @@ try {
     if(!window.studio?.checkMotion)throw Error('Missing physics checks. Rebuild with the current skill.')
     return window.studio.checkMotion()
   })
-  if(!report?.samples||!report.bodies||!report.reverseSeeks)throw Error('Incomplete physics checks.')
+  if(!report?.samples||!report.bodies||!report.reverseSeeks||!report.directSeeks||
+     report.intervals!==report.samples-1||!(report.hz>=60)||!Number.isFinite(report.peakRelativeTravelMm))
+    throw Error('Incomplete physics checks. Rebuild with the current skill.')
   if(errors.length)throw Error(errors.join('\n'))
   console.log('Motion checks passed',JSON.stringify(report))
   const {duration,title,highlights}=await page.evaluate(()=>{

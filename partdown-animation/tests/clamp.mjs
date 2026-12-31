@@ -5,6 +5,85 @@ import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
+import * as T from 'three'
+import {verifyMotion} from '../scripts/physics.mjs'
+
+const root=new T.Group()
+const link=new T.Mesh(new T.BoxGeometry(.4,.4,.4)),guard=link.clone(),load=link.clone()
+link.name='tip'
+guard.name='guard'
+load.name='workpiece'
+root.add(link,guard,load)
+guard.visible=false
+guard.position.set(0,7,0)
+const model={
+  duration:1/30,stages:[[0,'Transfer']],
+  update(t){
+    const angle=120*Math.PI*t
+    link.position.set(5*Math.cos(angle),5*Math.sin(angle),0)
+    load.position.copy(link.position)
+    load.position.z=1
+  },
+  physics:{
+    inventory:['tip','guard','workpiece'],events:[],hz:60,tolerance:.001,maxTravel:.5,
+    cutaway:id=>id==='guard',
+    expected:()=>({contacts:[],flights:[],completed:[],grips:{workpiece:'tip'}}),
+    inspect:()=>({contacts:{},flights:{},completed:[],grips:{workpiece:'tip'}}),
+    faults:[{at:0,expect:'Visibility mismatch for workpiece',inject(){
+      load.visible=false
+      return ()=>{load.visible=true}
+    }}]
+  }
+}
+const pathCheck=verifyMotion(root,model)
+assert(pathCheck.subdivisions>0&&pathCheck.peakRelativeTravelMm<=.5&&pathCheck.crossingProbe.length===2)
+guard.position.y=5
+assert.throws(()=>verifyMotion(root,model),/Interference between guard and tip/)
+guard.position.y=7
+const move=model.update
+model.update=t=>{move(t);load.position.z+=10*t}
+assert.throws(()=>verifyMotion(root,model),/Slipped attachment workpiece to tip/)
+model.update=move
+assert.deepEqual(verifyMotion(root,model),pathCheck)
+
+const station=new T.Group(),pad=link.clone(),plate=guard.clone()
+const roller=new T.Mesh(new T.CylinderGeometry(2,2,4,32))
+pad.name='pad'
+plate.name='plate'
+plate.visible=true
+plate.position.set(0,0,-.2)
+roller.name='drum'
+roller.position.x=10
+station.add(pad,plate,roller)
+const height=t=>.2+Math.max(0,49.05-4905*t*t)
+const poses=Array.from({length:25},(_,i)=>[0,0,height(i/120),0,0,0,1])
+const drop={
+  duration:.2,stages:[[0,'Release'],[.1,'Seat']],
+  update(t){pad.position.set(0,0,height(t));roller.rotation.y=t*4},
+  physics:{
+    inventory:['pad','plate','drum'],events:[.1],tolerance:.001,maxTravel:2,
+    rollers:{drum:{center:[0,0,0],axis:[0,1,0],normal:[0,0,1],direction:[1,0,0],radius:2,travel:t=>8*t}},
+    trajectories:{pad:{start:0,fps:120,poses,release:0,impact:12,maxSpeed:1100,restSpeed:1,floor:'plate',contact:'seat'}},
+    expected:t=>({contacts:t>=.1?['seat']:[],flights:t<.1?['pad']:[],completed:[]}),
+    inspect(t,boxes){
+      const z=pad.position.z
+      return {contacts:t>=.1?{seat:boxes.get('pad').min.z-boxes.get('plate').max.z}:{},completed:[],
+        flights:t<.1?{pad:{origin:[0,0,49.25],velocity:[0,0,0],seconds:t,center:[0,0,z]}}:{}}
+    },
+    faults:[
+      {at:0,expect:'Visibility mismatch for pad',inject(){pad.visible=false;return ()=>{pad.visible=true}}},
+      {at:.05,expect:'Invalid free fall pad',inject(){pad.position.z++;return ()=>{pad.position.z--}}},
+      {at:.15,expect:'Missed contact seat',inject(){pad.position.z++;return ()=>{pad.position.z=height(.15)}}},
+      {at:.18,expect:'Roller axis or surface travel mismatch drum',inject(){roller.rotation.x=1;return ()=>{roller.rotation.x=0}}}
+    ]
+  }
+}
+const discharge=verifyMotion(station,drop)
+assert(discharge.cachedPoses===25&&discharge.rollers===1&&discharge.flights>0)
+poses[6][2]+=500
+assert.throws(()=>verifyMotion(station,drop),/Invalid cached speed pad frame 6/)
+poses[6][2]=height(6/120)
+assert.deepEqual(verifyMotion(station,drop),discharge)
 
 const browser=await chromium.launch({
   executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -31,6 +110,7 @@ part "Equal volume workpiece" {
     const log=execFileSync(process.env.FCPY,['-B','scripts/build.py'],{cwd,encoding:'utf8'})
     const checks=JSON.parse(log.match(/Motion checks passed (.*)/)[1])
     assert.equal(checks.bodies,12)
+    assert(checks.directSeeks>=10&&checks.intervals===checks.samples-1&&checks.peakRelativeTravelMm<=1.5)
     assert(checks.hz>=120 && checks.samples>=1081 && checks.reverseSeeks>=28 && checks.contacts>checks.samples)
     assert.deepEqual(checks.detected.sort(),['Interference between blank and pad','Missed contact pad on blank','Visibility mismatch for blank'])
     console.log(checks)
