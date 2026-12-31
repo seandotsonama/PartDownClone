@@ -25,7 +25,7 @@ const model={
     load.position.z=1
   },
   physics:{
-    inventory:['tip','guard','workpiece'],events:[],hz:60,tolerance:.001,maxTravel:.5,
+    inventory:['tip','guard','workpiece'],events:[],hz:60,tolerance:.001,maxTravel:.5,transfers:[],containment:[],
     cutaway:id=>id==='guard',
     expected:()=>({contacts:[],flights:[],completed:[],grips:{workpiece:'tip'}}),
     inspect:()=>({contacts:{},flights:{},completed:[],grips:{workpiece:'tip'}}),
@@ -64,7 +64,7 @@ const drop={
   duration:.2,stages:[[0,'Release'],[.1,'Seat']],
   update(t){pad.position.set(0,0,height(t));roller.rotation.y=t*4},
   physics:{
-    inventory:['pad','plate','drum','stop'],events:[.1],tolerance:.001,maxTravel:2,
+    inventory:['pad','plate','drum','stop'],events:[.1],tolerance:.001,maxTravel:2,transfers:[],containment:[],
     rollers:{drum:{center:[0,0,0],axis:[0,1,0],normal:[0,0,1],direction:[1,0,0],radius:2,travel:t=>8*t}},
     trajectories:{pad:{start:0,fps:120,poses,release:0,impact:12,maxSpeed:1100,restSpeed:1,floor:'plate',contact:'seat'}},
     expected:t=>({contacts:t>=.1?['seat']:[],flights:t<.1?['pad']:[],completed:[]}),
@@ -90,6 +90,119 @@ poses[6][2]+=500
 assert.throws(()=>verifyMotion(station,drop),/Invalid cached speed pad frame 6/)
 poses[6][2]=height(6/120)
 assert.deepEqual(verifyMotion(station,drop),discharge)
+
+const packing=new T.Group(),gate=new T.Mesh(new T.BoxGeometry(4,6,1))
+const piece=new T.Mesh(new T.BoxGeometry(2,2,2)),pouch=new T.Mesh(new T.BoxGeometry(12,12,40))
+gate.name='gate'
+piece.name='piece'
+pouch.name='pouch'
+packing.add(gate,piece,pouch)
+gate.position.set(-3,0,48.55)
+const shift=(o,k,d)=>()=>{
+  const old=o.position[k]
+  o.position[k]+=d
+  return ()=>{o.position[k]=old}
+}
+let incoming=40
+const fill={
+  duration:.2,stages:[[0,'Feed'],[.05,'Drop'],[.11,'Seal']],
+  update(t){
+    const dt=t-.05
+    piece.position.set(dt*(dt<0?incoming:40),0,1+Math.max(0,49.05-4905*Math.max(0,dt)**2))
+    pouch.position.set(40*dt,0,20)
+  },
+  physics:{
+    inventory:['gate','piece','pouch'],events:[.05,.15],tolerance:.005,maxTravel:.5,
+    transfers:[{part:'piece',at:.05,step:.002,velocity:[40,0,0],speedTolerance:.01,
+      support(t,b){return {overlap:b.get('gate').max.x-b.get('piece').min.x,gap:b.get('piece').min.z-b.get('gate').max.z}}}],
+    containment:[{part:'piece',wall:'pouch',start:.05,end:.2,axis:[0,0,1],
+      loose:{settle:.15,restSpeed:1,contacts:['floor']},
+      seal:{start:.11,end:.14,clearance:(t,b)=>b.get('pouch').max.z-1-b.get('piece').max.z}}],
+    expected:t=>({contacts:t<.05?['ledge']:t>=.15?['floor']:[],flights:t>=.05&&t<.15?['piece']:[],completed:[]}),
+    inspect(t,b){
+      const bottom=b.get('piece').min.z
+      return {contacts:t<.05?{ledge:bottom-b.get('gate').max.z}:t>=.15?{floor:bottom-b.get('pouch').min.z}:{},
+        flights:t>=.05&&t<.15?{piece:{origin:[0,0,50.05],velocity:[40,0,0],seconds:t-.05,center:piece.position.toArray()}}:{},completed:[]}
+    },
+    faults:[
+      {at:0,expect:'Visibility mismatch for piece',inject(){piece.visible=false;return ()=>{piece.visible=true}}},
+      {at:.01,expect:'Missed contact ledge',inject:shift(piece,'z',1)},
+      {at:.05,expect:'Incorrect support release piece',inject:shift(gate,'x',.1)},
+      {at:.07,expect:'Invalid free fall piece',inject:shift(piece,'z',1)},
+      {at:.12,expect:'Blocked seal piece',inject:shift(piece,'z',13)},
+      {at:.18,expect:'Wall crossing piece',inject:shift(piece,'x',6.0001)}
+    ]
+  }
+}
+const packed=verifyMotion(packing,fill)
+assert(packed.transfers===1&&packed.enclosures===1&&packed.peakVelocityError<.01)
+const inspect=fill.physics.inspect
+fill.physics.inspect=(t,b)=>{
+  const state=inspect(t,b)
+  if (t>.05) state.flights={}
+  return state
+}
+assert.throws(()=>verifyMotion(packing,fill),/Missing flight after release piece/)
+fill.physics.inspect=inspect
+incoming=30
+assert.throws(()=>verifyMotion(packing,fill),/Transfer velocity piece/)
+incoming=40
+const loose=fill.physics.containment[0].loose
+loose.contacts=['absent']
+assert.throws(()=>verifyMotion(packing,fill),/Unsupported loose item piece/)
+loose.contacts=['floor']
+const advance=fill.update
+fill.update=t=>{advance(t);piece.position.x+=10*Math.max(0,t-.15)}
+assert.throws(()=>verifyMotion(packing,fill),/Unsettled loose item piece/)
+fill.update=advance
+loose.settle=.19
+loose.moves=[[.05,.15],[.15,.19]]
+assert.throws(()=>verifyMotion(packing,fill),/Fixed loose item piece/)
+loose.settle=.15
+delete loose.moves
+const surface=pouch.geometry.attributes.position
+const sides=Array.from({length:surface.count},(_,i)=>surface.getX(i))
+let intrusion=1
+fill.update=t=>{
+  advance(t)
+  const d=(5+intrusion)*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.05)/.1)))**2
+  sides.forEach((x,i)=>surface.setX(i,x<0?x+d:x))
+}
+assert.equal(verifyMotion(packing,fill).peakWallOverlap,1)
+intrusion=1.0001
+assert.throws(()=>verifyMotion(packing,fill),/Wall crossing piece/)
+sides.forEach((x,i)=>surface.setX(i,x))
+fill.update=t=>{advance(t);pouch.scale.x=1-Math.sin(Math.PI*t/.2)**2}
+assert.throws(()=>verifyMotion(packing,fill),/Wall crossing piece/)
+pouch.scale.x=1
+fill.update=advance
+assert.deepEqual(verifyMotion(packing,fill),packed)
+
+const tube=new T.Mesh(new T.CylinderGeometry(1,1,2,32,1,true)),probe=new T.Group()
+tube.name='bore'
+tube.rotation.x=Math.PI/2
+probe.add(tube,link)
+let cross=false
+const passage={
+  duration:1/60,stages:[[0,'Through rim']],
+  update(t){link.position.set(cross?1.35*Math.sin(60*Math.PI*t):0,0,2-240*t)},
+  physics:{
+    inventory:['tip','bore'],tolerance:.001,maxTravel:.1,events:[],transfers:[],
+    containment:[{part:'tip',wall:'bore',axis:[0,1,0],start:0,end:1/60,loose:false}],
+    expected:()=>({contacts:[],completed:[],flights:[]}),inspect:()=>({contacts:{},completed:[],flights:{}}),
+    faults:[{at:0,expect:'Visibility mismatch for tip',inject(){link.visible=false;return ()=>{link.visible=true}}},
+            {at:1/120,expect:'Wall crossing tip',inject:shift(link,'x',1.35)}]
+  }
+}
+const clear=verifyMotion(probe,passage)
+cross=true
+assert.throws(()=>verifyMotion(probe,passage),/Wall crossing tip/)
+cross=false
+assert.deepEqual(verifyMotion(probe,passage),clear)
+link.scale.z=20
+link.rotation.y=Math.atan(.5)
+passage.update=t=>{const z=6-720*t;link.position.set(z/2,0,z)}
+assert(verifyMotion(probe,passage).peakWallOverlap===0)
 
 const browser=await chromium.launch({
   executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
