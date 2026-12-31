@@ -1,6 +1,7 @@
 import {Box3, Quaternion, Vector3} from 'three'
 
 const axes=['x','y','z']
+export const overlapLimit=1
 
 function crosses(a,b,c,d,tolerance) {
   if (!a || !b) return false
@@ -23,11 +24,12 @@ function crosses(a,b,c,d,tolerance) {
   return start<end
 }
 
-function separated(a,b) {
+function projectedGap(a,b) {
   const directions=entry=>[new Vector3(1,0,0),new Vector3(0,1,0),new Vector3(0,0,1)]
     .map(v=>v.applyQuaternion(entry.rotation))
   const x=directions(a),y=directions(b)
   const center=b.box.getCenter(new Vector3()).sub(a.box.getCenter(new Vector3()))
+  let gap=-Infinity
   for (const axis of [center,...x,...y,...x.flatMap(u=>y.map(v=>u.clone().cross(v)))]) {
     if (axis.lengthSq()<1e-12) continue
     axis.normalize()
@@ -36,9 +38,10 @@ function separated(a,b) {
     const p=a.current,q=b.current
     for (let i=0;i<p.length;i+=3) high=Math.max(high,p[i]*axis.x+p[i+1]*axis.y+p[i+2]*axis.z)
     for (let i=0;i<q.length;i+=3) low=Math.min(low,q[i]*axis.x+q[i+1]*axis.y+q[i+2]*axis.z)
-    if (low>=high) return true
+    if (low>=high) return low-high
+    gap=Math.max(gap,low-high)
   }
-  return false
+  return gap
 }
 
 export function verifyMotion(root,model,inspection=false) {
@@ -200,7 +203,8 @@ export function verifyMotion(root,model,inspection=false) {
       for (let j=i+1;j<ordered.length;j++) {
         const [other,b]=ordered[j],c=prior.get(other)
         if (b.min.x>=box.max.x+(forward?first+second:0)) break
-        const overlap=axes.every(k=>Math.min(box.max[k]-b.min[k],b.max[k]-box.min[k])>tolerance)
+        const overlap=axes.every(k=>box.max[k]>b.min[k]&&b.max[k]>box.min[k])
+        let crossed=false
         if (forward&&a&&c) {
           const travel=bodies.get(id).travel+bodies.get(other).travel
           if (travel>0&&axes.every(k=>Math.max(box.min[k]-b.max[k],b.min[k]-box.max[k])<=travel)) {
@@ -208,12 +212,18 @@ export function verifyMotion(root,model,inspection=false) {
             const span=Math.min(width(a),width(box))+Math.min(width(c),width(b))
             if (span>0&&travel>span/3) return false
             if (!overlap&&crosses(a,c,box,b,tolerance)) fail('Possible crossing between '+id+' and '+other)
+            if (overlap&&span<=2*overlapLimit) crossed=axes.some(k=>{
+              if (box.max[k]-box.min[k]+b.max[k]-b.min[k]>2*overlapLimit) return false
+              const before=a.max[k]+a.min[k]-c.max[k]-c.min[k]
+              const after=box.max[k]+box.min[k]-b.max[k]-b.min[k]
+              return before!==after&&before*after<=0
+            })
           }
         }
         if (!overlap) continue
-        const gap=refine?.(id,other,t,box,b)
-        if (gap===undefined&&separated(bodies.get(id),bodies.get(other))) continue
-        if (!Number.isFinite(gap)||gap< -tolerance) fail('Interference between '+[other,id].sort().join(' and '))
+        const measured=refine?.(id,other,t,box,b)
+        const gap=measured===undefined?projectedGap(bodies.get(id),bodies.get(other)):measured
+        if (!Number.isFinite(gap)||gap< -overlapLimit||crossed&&gap<0) fail('Interference between '+[other,id].sort().join(' and '))
         if (forward) pairs++
       }
     }
@@ -291,7 +301,7 @@ export function verifyMotion(root,model,inspection=false) {
     }
     for (const {id,track,i} of cache.get(t)??[]) {
       const {floor,poses,impact,contact}=track,p=poses[i],mesh=bodies.get(id).mesh
-      if (!boxes.has(id)||!boxes.has(floor)||boxes.get(id).min.z<boxes.get(floor).max.z-tolerance||
+      if (!boxes.has(id)||!boxes.has(floor)||boxes.get(floor).max.z-boxes.get(id).min.z>overlapLimit||
           point.setFromMatrixPosition(mesh.matrixWorld).distanceTo(new Vector3().fromArray(p))>tolerance||
           mesh.getWorldQuaternion(rotation).angleTo(new Quaternion().fromArray(p,3).normalize())>1e-4)
         fail('Cached pose mismatch or floor penetration '+id+' frame '+i)
@@ -388,7 +398,7 @@ export function verifyMotion(root,model,inspection=false) {
   if (sample(0)!==snapshots.get(0)) throw Error('Reset changed the physical state')
   return {hz,samples,bodies:bodies.size,reverseSeeks:snapshots.size,directSeeks:boundaries.size,
           intervals:samples-1,subdivisions,peakTravelMm:peak,peakRelativeTravelMm:relativePeak,
-          toleranceMm:tolerance,refinedPairs:pairs,contacts,flights,cachedPoses,rollers:drums.length,
+          overlapLimitMm:overlapLimit,toleranceMm:tolerance,refinedPairs:pairs,contacts,flights,cachedPoses,rollers:drums.length,
           completed:completed.size,crossingProbe:probe,detected}
 }
 
@@ -462,7 +472,7 @@ export function assemblyPhysics(assembly,motion,objects,drives) {
     const drive=drives.find(d=>d.node.joint===joint && d.node.kind==='cylindrical')?.drive
     const times=timeline.flatMap(([t,p],i)=>p===pose?[[t,timeline[i+1]?.[1]===p?timeline[i+1][0]:t]]:[])
     if (!drive || !times.length || !Number.isFinite(clearance) || clearance<=0) throw Error('Invalid contact '+name)
-    for (const delta of [-1,1]) faults.push({
+    for (const delta of [-overlapLimit-1,1]) faults.push({
       at:times[0][0],expect:delta<0?'Interference between '+[part,on].sort().join(' and '):'Missed contact '+name,
       inject(){
         const z=drive.position.z

@@ -1,4 +1,4 @@
 interface:
   display_name: "Partdown Animation"
   short_description: "Build editable CAD, interactive 3D models and MP4s"
-  default_prompt: "Use $partdown-animation to build my description into editable Partdown files, an offline 3D viewer and an MP4, with mandatory full-cycle physics and pass-through checks before viewer and film export."
+  default_prompt: "Use $partdown-animation to build my description into editable Partdown files, an offline 3D viewer and an MP4, with mandatory full-cycle physics and pass-through checks before viewer and film export. Allow up to 1 mm of general surface overlap while preserving required contacts and rejecting crossings."

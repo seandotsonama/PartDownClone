@@ -1,6 +1,6 @@
 export function clearance(T,data,node,root){
  const V=(...q)=>new T.Vector3(...q)
- const shape=new Map(),list={},units={}
+ const shape=new Map(),list={},units={},bins={}
  function obstacle(o,entry){
   const [,id,src,n,xyz,,,z,x]=entry
   if(!shape.has(n)){
@@ -48,6 +48,18 @@ export function clearance(T,data,node,root){
    const spec=parts.filter(r=>r[1].split('__')[0]===o.userData.cad)
    units[cell].push({o,bodies:spec.map(r=>obstacle(o,r))})
   })
+  const prints=units[cell].flatMap(({o})=>[o.eyes,o.smile,o.print].filter(Boolean))
+  const floor=data.instances.find(r=>r[0]===cell&&r[1]==='bin__10')
+  if(prints.length&&floor){
+   const [vertices,index]=data.geom[floor[3]],points=[],faces=[]
+   for(let i=0;i<vertices.length;i+=3)points.push(V().fromArray(vertices,i).add(V(...floor[4])))
+   const z=Math.max(...points.map(p=>p.z))
+   for(let i=0;i<index.length;i+=3){
+    const a=points[index[i]],b=points[index[i+1]],c=points[index[i+2]]
+    if(a.z===z&&b.z===z&&c.z===z)faces.push(new T.Triangle(a,b,c))
+   }
+   bins[cell]={prints,faces,z}
+  }
  }
  const center=V(),q=new T.Quaternion(),dif=V(),cross=V(),localDir=V(),radial=V()
  const support=(b,n)=>{
@@ -74,8 +86,9 @@ export function clearance(T,data,node,root){
   }
  }
  const rad=(b,n)=>Math.abs(b.axes[0].dot(n))*b.s.half[0]+Math.abs(b.axes[1].dot(n))*b.s.half[1]+Math.abs(b.axes[2].dot(n))*b.s.half[2]
- const margin=.38
+ const overlapLimit=1, resolution=.38
  function overlap(a,b){
+  const margin=a.src==='silicone'&&b.src==='corner_ink'?resolution:overlapLimit
   dif.subVectors(b.point,a.point)
   if(Math.abs(dif.x)>a.extent.x+b.extent.x-margin||Math.abs(dif.y)>a.extent.y+b.extent.y-margin||Math.abs(dif.z)>a.extent.z+b.extent.z-margin)return 0
   for(const [p,r] of [[a,b],[b,a]]){
@@ -142,12 +155,12 @@ export function clearance(T,data,node,root){
  }
  function swept(a,b){
   let depth=overlap(a,b)
-  if(!a.history||!b.history||a.travel+b.travel<margin)return depth
+  if(!a.history||!b.history||a.travel+b.travel<resolution)return depth
   const before=dif.subVectors(b.prev.point,a.prev.point).applyQuaternion(q.copy(a.prev.q).invert())
   const after=localDir.subVectors(b.point,a.point).applyQuaternion(q.copy(a.q).invert())
   const turn=q.copy(a.prev.q).invert().multiply(b.prev.q).angleTo(relative.copy(a.q).invert().multiply(b.q))
   if(turn<1e-7&&before.distanceToSquared(after)<1e-12)return depth
-  const steps=Math.ceil((a.travel+b.travel)/Math.max(margin,Math.min(4,(a.width+b.width)/3)))
+  const steps=Math.ceil((a.travel+b.travel)/Math.max(resolution,Math.min(4,(a.width+b.width)/3)))
   for(let i=1;i<steps;i++){
    depth=Math.max(depth,overlap(between(a,i/steps,first),between(b,i/steps,second)))
   }
@@ -156,6 +169,27 @@ export function clearance(T,data,node,root){
  return (cell,active,obstacles,continuous)=>{
   Cell=cell
   const worst={},moving=[]
+  const bin=bins[cell]
+  if(bin&&!obstacles){
+   const tote=node[cell].bin
+   tote.updateWorldMatrix(true,false)
+   const inverse=tote.matrixWorld.clone().invert(),matrix=new T.Matrix4(),p=V()
+   for(const mark of bin.prints){
+    if(!mark.visible||!mark.parent.visible||!active.test(mark.parent.name))continue
+    mark.updateWorldMatrix(true,true)
+    mark.traverseVisible(m=>{
+     if(!m.isMesh)return
+     matrix.multiplyMatrices(inverse,m.matrixWorld)
+     for(let i=0;i<m.geometry.attributes.position.count;i++){
+      m.getVertexPosition(i,p).applyMatrix4(matrix)
+      const depth=bin.z-p.z
+      if(depth<=overlapLimit||!bin.faces.some(face=>face.containsPoint(p)))continue
+      const key=mark.parent.name+'/'+mark.name+' vs bin__10'
+      worst[key]=Math.max(worst[key]||0,depth)
+     }
+    })
+   }
+  }
   for(const b of scene[cell]){
    if(!b.o.visible&&(b.part||b.id.startsWith('divider__')||b.id.startsWith('cleat'))){b.placed=false;continue}
    b.history=continuous&&b.placed
@@ -184,8 +218,8 @@ export function clearance(T,data,node,root){
    const x=moving[i]
    for(let j=i+1;j<moving.length;j++){
     const y=moving[j]
-    if(y.left>=x.right-margin)break
-    if(x.o===y.o||x.front>=y.back-margin||x.back<=y.front+margin||x.low>=y.high-margin||x.high<=y.low+margin)continue
+    if(y.left>=x.right-resolution)break
+    if(x.o===y.o||x.front>=y.back-resolution||x.back<=y.front+resolution||x.low>=y.high-resolution||x.high<=y.low+resolution)continue
     if(x.history&&y.history&&!x.travel&&!y.travel)continue
     let a=x.index<y.index?x:y,b=a===x?y:x
     if(continuous){
@@ -203,7 +237,7 @@ export function clearance(T,data,node,root){
      }
     }
     const depth=swept(a,b)
-    if(depth>margin){
+    if(depth>0){
      const key=a.o.name+'/'+a.id+' vs '+(b.part?b.o.name+'/':'')+b.id
      worst[key]=Math.max(worst[key]||0,depth)
     }
