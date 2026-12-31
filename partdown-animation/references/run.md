@@ -84,13 +84,13 @@ Edit [motion.json](../assets/clamp/motion.json) in the project root and rerun th
 
 Every timeline entry is a physics event. The [shared checker](../scripts/physics.mjs) measures the actual solids throughout the cycle, including the intervals around those events and the film cuts. A supplied `motion.json` needs a `physics` object. See the [clamp settings](../assets/clamp/motion.json) for a complete example.
 
-- Set `hz`, `maxTravel` and `tolerance` in samples per second, mm per sample and mm. Derive them from the motion and geometry. A preview with no motion file uses 120 Hz, 1.5 mm maximum travel, zero tolerance and no approved fits. Supply the actual contact requirements before delivery.
+- Set `hz`, `maxTravel` and `tolerance` in samples per second, mm of relative travel per checked interval and mm. Derive them from the motion and geometry. A preview with no motion file uses 120 Hz, 1.5 mm maximum travel, zero tolerance and no approved fits. Supply the actual contact requirements before delivery.
 - List each required vertical contact in `contacts`. Use `part` for the upper solid and `on` for its support. Use an empty list only for a mechanism with no required contact. A single solid uses its PartUp instance ID. For multiple solids append `#1`, `#2` and so on to the instance ID.
 - For a centered vertical clamp add its seated `pose`, cylindrical `joint` and required swing `clearance` in mm. Zero lift must correspond to contact and zero angle to alignment. The checks follow the pose through a hold and test penetration, missed contact and a disappearing part.
 - `fixedFits` lists individual rigid pairs with overlapping bounds. They require the assembly-wide PartUp `check no_collisions()`, the same rigid mounting and an unchanged relative transform. In `shafts`, specify a vertical `shaft`, its concentric `bores` and adjacent solids under `beside`. The fit check uses the shaft's bottom journal, upper shoulder, bore radii and offsets measured from the local Z axes.
-- Use a custom scene for other contact geometries, material transfers, free motion, joins or any step needing additional checks. Keep the same full-cycle tests. Never disable a check to make an interference disappear.
+- Use a custom scene for other contact geometries, material transfers, rollers, free motion, joins or any step needing additional checks. Keep the same full-cycle tests. Never disable a check to make an interference disappear.
 
-From the skill root with the same tools and local `node_modules`, run `node tests/clamp.mjs`. The test builds two clean copies and opens them offline. One uses the original slotted workpiece. The other uses a rectangular workpiece with the same volume as the arm. It compares all twelve meshes against PartUp in three poses, checks mid-swing clearance, seated contact, backward seeking and return, and verifies that the intended faults were detected. These samples do not establish continuous collision clearance.
+From the skill root with the same tools and local `node_modules`, run `node tests/clamp.mjs`. The test builds two clean copies and opens them offline. One uses the original slotted workpiece. The other uses a rectangular workpiece with the same volume as the arm. It compares all twelve meshes against PartUp in three poses, checks mid-swing clearance, seated contact, direct and backward seeks and return, and verifies that the intended faults were detected. The same command exercises a rotating tool passing a hidden guard, a slipping workpiece, a roller, a drop and a corrupted trajectory. These samples do not establish continuous collision clearance.
 
 ## Custom scene contract
 
@@ -116,28 +116,63 @@ Return an object with these fields.
 
 ## Required checks for a custom scene
 
-The [assembly checks](../scripts/physics.mjs) demonstrate how to supply measurements and reversible faults. Give each physical mesh under `root` a unique, stable `name`. Keep the same mesh and vertex correspondence across the cycle. Reuse geometry across mesh objects. Keep individual workpiece IDs even for simultaneous moves. The starter expects a separate mesh per solid. If a renderer uses GPU instancing, remeshing or a solver outside the viewer, supply equivalent checks on the actual instances and geometry before export.
+Give every physical mesh under `root` a stable unique name and preserve mesh identity and vertex correspondence. Keep each loose workpiece separate through a simultaneous pick. For GPU instancing, remeshing or a separate renderer, provide equivalent executable tests on the real geometry and instance transforms. Follow the [mandatory checks](../SKILL.md#mandatory-physics-and-pass-through-checks) before replacing the viewer and before each recording.
 
-The [checker](../scripts/physics.mjs) advances `update(t)` without drawing. It measures world vertices, checks pairs, looks for crossings between disjoint endpoints and compares event snapshots on reverse seek and reset. Its interval test interpolates bounds linearly. Curved, deforming and very fast motion needs a sufficiently fine step or a separate continuous test. Keep the physical geometry present during cutaways. Validate changes in shape, process timing, contact and ownership in the scene. A general mesh check cannot infer what a tool is meant to do.
+The [checker](../scripts/physics.mjs) calls `update(t)` at absolute simulation times. It measures world vertices at regular samples, exact events, both sides of events, interval midpoints and every native cached pose. It subdivides for the combined travel of the two fastest solids and for nearby narrow features. It also tests linear crossings, compares projected surface extents and checks a deliberate crossing with clear endpoints. It repeats boundary poses in reverse, from reset and at the same time. A callback can be evaluated out of order during subdivision. Derive the whole state from time.
 
-Return the following in `physics` for every custom scene.
+Set these fields on the model's `physics` object. Existing custom projects must add the independent inventory and schedule and rebuild with the current scripts. The assembly loader derives these from the CAD and timeline.
 
 | Field | Required behavior |
 | --- | --- |
-| `events`, `hz`, `maxTravel` | List every process transition in seconds. Stages, shot boundaries, start and end are also tested. Set the rate to at least 60 Hz, the default. Limit each vertex's travel per sample in mm. Choose the rate and bound from speed, radius, relative motion and the smallest clearance feature. The clamp uses 120 Hz and 1.5 mm. |
-| `tolerance` | Maximum justified numerical contact error in mm. The clamp uses 0.02 mm. Derive this for the new geometry. |
-| `active(id,t)` | Optional. Return true over the mesh's actual lifetime. Default is always present. Unexpected disappearance fails. Keep stock, held and joined parts active until their real exit. |
-| `refine(a,b,t,boxA,boxB)` | Optional. For overlapping bounds return measured signed surface separation in mm, positive for clearance. Unknown pairs and excessive penetration fail. For a fixed fit verified in CAD, confirm the relative transform stays fixed. For a moving fit, check the bore, axis and depth. Never return a blanket zero. |
-| `inspect(t,boxes)` | Assert operation-specific invariants using actual poses. `boxes` maps active IDs to world bounds. Throw on failure. Return JSON data containing the three fields below and any other state required for deterministic seek comparisons, such as owners, active grips, joint membership and counts. |
-| `faults` | Supply cases of the form `{at, inject, expect}` for each applicable failure mode. At the given time in seconds, `inject()` temporarily changes the evaluated pose or process and returns a function to undo it. `expect` is the specific expected error prefix. The checker verifies the fault and restores the original state. |
+| `inventory` | Array of all expected mesh names, including future arrivals, tooling, adjacent stock and cutaway geometry. Build it from the specification or CAD list independently of the rendered scene. |
+| `events`, `hz`, `maxTravel` | List all motion and process boundaries in seconds. Include releases and impacts. Stages, cuts, fault times and endpoints are added automatically. Use at least 60 Hz. Set the maximum relative travel per accepted interval in mm from the smallest relevant feature, speed and rotation. |
+| `tolerance` | Maximum justified contact or position error in mm. Tighten individual checks in `inspect` as needed. Report the physical basis for each fit. |
+| `active(id,t)` | Defaults to true. Use a single continuous interval of physical presence, including time under a tool, in a load or inside a package. Every ID must appear. Physical exit is final for this cycle. |
+| `cutaway(id,t)` | Defaults to false. Return true only for a present object hidden intentionally for viewing. Set the matching visual state in playback. Its geometry still participates in contacts and collisions. |
+| `expected(t)` | Derive required evidence from the brief and timeline. Return arrays of IDs named `contacts`, `completed` and `flights`. Include the expected `owners`, `grips`, `joins`, `counts` and other process values wherever applicable. |
+| `inspect(t,boxes)` | Measure actual poses and effects independently. `boxes` maps physically present IDs to world bounds. Throw for any missing support, wrong sequence, limit violation or inadequate clearance. Return the measured data described below. |
+| `refine(a,b,t,boxA,boxB)` | For overlapping bounds return the measured signed surface gap in mm for that exact pair and state. Positive means clear. Return `undefined` for unknown pairs. Unresolved overlaps fail. For rigid CAD fits verify an unchanged relative pose. For moving contacts check direction, engagement, depth and release. A blanket zero defeats the check. |
+| `faults` | Array of `{at, inject, expect}` cases. At the specified second, `inject()` changes a pose or process and returns a function to restore it. Give the specific expected error prefix including the object or operation ID. Verify the repaired scene again. |
 
-The return value of `inspect` must include all three fields. Use empty collections only for mechanisms that lack the corresponding operation.
+### Expected and measured state
 
-- **contacts** maps each contact required at this instant to its measured signed gap in mm. Select expected contacts from the process schedule so a missed contact still gets measured. Check overlap of the actual contact patches, approach direction and force constraints supplied in the brief. A zero gap on one axis alone cannot prove contact.
-- **completed** lists unique IDs of irreversible operations observed on the parts, such as a deposited mark, first weld or sealed edge. Retain the history for this cycle after discharge. A duplicate or missing completion fails. Check expected times, actual geometry and participating IDs in `inspect`. Keep temporary states such as jaw closure separate.
-- **flights** maps each freely falling ID to `{origin, velocity, seconds, center}`. Use measured world centers of mass in mm, release velocity in mm/s, and elapsed physical seconds from release. The checker tests free motion under 9,810 mm/s² down world Z. Use independent release data. After impact check contact, separation, rebound and eventual rest against the surrounding solids. For different units or gravity, convert the measurements or implement the corresponding equation and verify the changed model.
+Use empty arrays or objects only when an operation is absent. Never fill measured fields from the list of expected outcomes. In `inspect` return these three fields on every call.
 
-Read the check summary in the build log. A failure must stop final export. Resolve the reported contact or missing evidence, rebuild and repeat the checks. Keep the original approved output separate until the new viewer and movies pass. Include the check code, results, allowed contacts and coverage limits with each handoff.
+- `contacts` maps each required contact to a measured signed gap in mm. Check actual patch overlap, approach direction, force limits where specified and contact before steering. Include required grasp, support and release intervals. A small gap along one axis alone cannot establish contact.
+- `completed` lists unique, permanent operation IDs observed on the parts. Include each actual join and each workpiece's own impressions and seals. Keep the history after discharge. Measure lasting effects independently of the tool position.
+- `flights` maps each unsupported mesh ID to `{origin, velocity, seconds, center}`. Use world centers of mass in mm, the release velocity in mm/s and elapsed physical seconds. Start at the registered release with zero elapsed time. The release stays fixed until impact. Gravity acts down world Z at 9,810 mm/s². Use actual collision response and measured support after impact.
+
+Supply matching JSON fields from both functions for each applicable process. Include measured owners, counts, polarity, actuator interlocks, contact order, pocket contents and film state. Each `grips` entry maps a held mesh ID to its rigid tool mesh ID. Each `joins` entry maps a completed operation ID to `{at, members}`, with the exact event time and participating mesh IDs. The checker measures relative transforms throughout each grip and join. Record the process that joined the parts. A shared gripper or conveyor preserves separate identities. Check receiving support, complete retraction and persistence of every change in `inspect`.
+
+For example, the schedule for a part that must touch a support at 0.5 s can provide the following fields. Derive `part` and `support` from the project's actual IDs. Verify patch alignment and orientation as part of the measurement.
+
+```js
+expected(t) {
+  return {contacts:t>=.5?['seat']:[],completed:[],flights:[]}
+},
+inspect(t,boxes) {
+  const contacts={}
+  if (t>=.5) {
+    const a=boxes.get(part),b=boxes.get(support)
+    if (['x','y'].some(k=>a.min[k]>=b.max[k]||b.min[k]>=a.max[k])) throw Error('Missed support footprint')
+    contacts.seat=a.min.z-b.max.z
+  }
+  return {contacts,completed:[],flights:{}}
+}
+```
+
+### Transport and recorded motion
+
+Declare the following on `physics` whenever the mechanism uses them. The [regression examples](../tests/clamp.mjs) exercise both with the same checker as the viewer.
+
+- `rollers` maps each roller or end drum mesh ID to `{center, axis, radius, normal, direction, travel}`. Use the local axle center in mm, the local longitudinal axis and the actual outer radius in mm. Give the contact normal and positive conveying direction as three-vectors in the support frame. Set `support` to a mesh ID for moving equipment. Otherwise the frame is world space. Return signed belt or web travel in mm from `travel(t)`, measured independently of the drum rotation. The checker measures radius, axle location, alignment and surface travel. Verify contact with the product or web separately. Use the actual mesh axes after installation.
+- `trajectories` maps each cached discharge mesh ID to `{start, fps, poses, release, impact, floor, contact, maxSpeed, restSpeed}`. Give the start time in simulated seconds, positive native sample rate and world poses `[x,y,z,qx,qy,qz,qw]` of the mesh origin. Use zero-based release and first impact frame indices. Name the horizontal floor mesh and the contact observed at impact and rest. Give a justified speed limit and settling limit in mm/s. The checker compares all poses with playback, checks the floor and speed, and includes rotational motion in the final settling test over up to the last 50 ms of the post-impact data. Verify the rim, landing surface, rebounds, contents, release velocity and final containment against the actual machine. Supply equivalent checks for other floor geometries or multiple changing supports.
+
+### Rejection tests and reporting
+
+Include a visibility fault and test every applicable failure. The checker requires the prefixes `Visibility mismatch for `, `Missed contact ` for changing contacts, `Invalid free fall ` for free flights and `Reversed process change ` for lasting changes, each followed by the affected ID. Exercise obstruction, crossing between clear endpoints, slippage, early operation, wrong roller rotation and corrupted saved trajectories where relevant. For errors that prevent loading, run a separate broken build in a temporary directory. Confirm that it fails for the intended reason and preserves the previous good file.
+
+Run `node scripts/record.mjs check` against the rebuilt viewer. Report tested bodies, sample rate, intervals, subdivisions, maximum relative travel, replay events, contacts, cached poses, roller checks and detected faults. The checker cannot infer process intent or certify continuous clearance. A curved or deforming path can need additional event samples, a smaller bound or a dedicated continuous test.
 
 ## Recover from failures
 
