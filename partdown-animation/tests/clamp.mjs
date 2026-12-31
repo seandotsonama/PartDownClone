@@ -48,20 +48,23 @@ assert.deepEqual(verifyMotion(root,model),pathCheck)
 
 const station=new T.Group(),pad=link.clone(),plate=guard.clone()
 const roller=new T.Mesh(new T.CylinderGeometry(2,2,4,32))
+const stop=new T.Mesh(new T.BoxGeometry(4,4,4))
+stop.name='stop'
+stop.position.x=13
 pad.name='pad'
 plate.name='plate'
 plate.visible=true
 plate.position.set(0,0,-.2)
 roller.name='drum'
 roller.position.x=10
-station.add(pad,plate,roller)
+station.add(pad,plate,roller,stop)
 const height=t=>.2+Math.max(0,49.05-4905*t*t)
 const poses=Array.from({length:25},(_,i)=>[0,0,height(i/120),0,0,0,1])
 const drop={
   duration:.2,stages:[[0,'Release'],[.1,'Seat']],
   update(t){pad.position.set(0,0,height(t));roller.rotation.y=t*4},
   physics:{
-    inventory:['pad','plate','drum'],events:[.1],tolerance:.001,maxTravel:2,
+    inventory:['pad','plate','drum','stop'],events:[.1],tolerance:.001,maxTravel:2,
     rollers:{drum:{center:[0,0,0],axis:[0,1,0],normal:[0,0,1],direction:[1,0,0],radius:2,travel:t=>8*t}},
     trajectories:{pad:{start:0,fps:120,poses,release:0,impact:12,maxSpeed:1100,restSpeed:1,floor:'plate',contact:'seat'}},
     expected:t=>({contacts:t>=.1?['seat']:[],flights:t<.1?['pad']:[],completed:[]}),
@@ -80,6 +83,9 @@ const drop={
 }
 const discharge=verifyMotion(station,drop)
 assert(discharge.cachedPoses===25&&discharge.rollers===1&&discharge.flights>0)
+stop.position.x=12.9999
+assert.throws(()=>verifyMotion(station,drop),/Interference between drum and stop/)
+stop.position.x=13
 poses[6][2]+=500
 assert.throws(()=>verifyMotion(station,drop),/Invalid cached speed pad frame 6/)
 poses[6][2]=height(6/120)

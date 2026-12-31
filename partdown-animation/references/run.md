@@ -80,11 +80,17 @@ Edit [motion.json](../assets/clamp/motion.json) in the project root and rerun th
 - `title`, `cameras` and `highlights` are optional. The camera and cut formats are listed below. Without a motion file the viewer previews the named poses in source order and returns to the first, spending two seconds per transition. An assembly without poses stays at its declared position.
 - To extend only the seated hold by half a second, add 0.5 s to every timeline time and cut boundary from 5.1 s onward. Keep the earlier times and all poses unchanged.
 
+## Overlap limit for every animation
+
+Allow general surface overlap up to and including **1.00 mm**. Compare the unrounded depth. A depth of 1.0001 mm fails even if the display rounds it to 1.00 mm. The same limit applies to cached floor penetration and custom renderers. Keep the sampling interval and checks for crossings independent of this allowance. A part passing through a thin guard still fails.
+
+The report lists `overlapLimitMm` separately from `toleranceMm`. The latter comes from `physics.tolerance` and controls measurement errors for required contacts, attachments, roller travel, release trajectories and playback positions. A part hovering above its support must satisfy the specified contact tolerance. Preserve stricter process requirements, including mechanical fits and insertion limits.
+
 ## Required checks for automatic assemblies
 
 Every timeline entry is a physics event. The [shared checker](../scripts/physics.mjs) measures the actual solids throughout the cycle, including the intervals around those events and the film cuts. A supplied `motion.json` needs a `physics` object. See the [clamp settings](../assets/clamp/motion.json) for a complete example.
 
-- Set `hz`, `maxTravel` and `tolerance` in samples per second, mm of relative travel per checked interval and mm. Derive them from the motion and geometry. A preview with no motion file uses 120 Hz, 1.5 mm maximum travel, zero tolerance and no approved fits. Supply the actual contact requirements before delivery.
+- Set `hz`, `maxTravel` and `tolerance` in samples per second, mm of relative travel per checked interval and mm. Derive them from the motion and geometry. A preview with no motion file uses 120 Hz, 1.5 mm maximum travel, zero contact and position error and no approved fits. Supply the actual contact requirements before delivery.
 - List each required vertical contact in `contacts`. Use `part` for the upper solid and `on` for its support. Use an empty list only for a mechanism with no required contact. A single solid uses its PartUp instance ID. For multiple solids append `#1`, `#2` and so on to the instance ID.
 - For a centered vertical clamp add its seated `pose`, cylindrical `joint` and required swing `clearance` in mm. Zero lift must correspond to contact and zero angle to alignment. The checks follow the pose through a hold and test penetration, missed contact and a disappearing part.
 - `fixedFits` lists individual rigid pairs with overlapping bounds. They require the assembly-wide PartUp `check no_collisions()`, the same rigid mounting and an unchanged relative transform. In `shafts`, specify a vertical `shaft`, its concentric `bores` and adjacent solids under `beside`. The fit check uses the shaft's bottom journal, upper shoulder, bore radii and offsets measured from the local Z axes.
@@ -131,7 +137,7 @@ Set these fields on the model's `physics` object. Existing custom projects must 
 | `cutaway(id,t)` | Defaults to false. Return true only for a present object hidden intentionally for viewing. Set the matching visual state in playback. Its geometry still participates in contacts and collisions. |
 | `expected(t)` | Derive required evidence from the brief and timeline. Return arrays of IDs named `contacts`, `completed` and `flights`. Include the expected `owners`, `grips`, `joins`, `counts` and other process values wherever applicable. |
 | `inspect(t,boxes)` | Measure actual poses and effects independently. `boxes` maps physically present IDs to world bounds. Throw for any missing support, wrong sequence, limit violation or inadequate clearance. Return the measured data described below. |
-| `refine(a,b,t,boxA,boxB)` | For overlapping bounds return the measured signed surface gap in mm for that exact pair and state. Positive means clear. Return `undefined` for unknown pairs. Unresolved overlaps fail. For rigid CAD fits verify an unchanged relative pose. For moving contacts check direction, engagement, depth and release. A blanket zero defeats the check. |
+| `refine(a,b,t,boxA,boxB)` | For overlapping bounds return the measured signed surface gap in mm for that exact pair and state. Positive means clear. Return `undefined` for unknown pairs so the checker tests projected surfaces. Overlaps deeper than 1.00 mm fail unless a measured fit resolves them. For rigid CAD fits verify an unchanged relative pose. For moving contacts check direction, engagement, depth and release. A blanket zero defeats the check. |
 | `faults` | Array of `{at, inject, expect}` cases. At the specified second, `inject()` changes a pose or process and returns a function to restore it. Give the specific expected error prefix including the object or operation ID. Verify the repaired scene again. |
 
 ### Expected and measured state

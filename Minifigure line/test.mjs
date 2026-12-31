@@ -282,8 +282,12 @@ export async function check(p,path,viewer){
   mustFail('bottom reopened',()=>seal(open))
   I(0)
   next.position.z+=800
-  head.position.copy(next.position);head.position.y-=50
   const key='A1/head__1 vs A2/head__1'
+  head.position.copy(next.position);head.position.z+=47
+  expect(!line.overlaps('A','^A[12]$')[key],'rejected 1 mm overlap')
+  head.position.z-=.0001
+  expect(line.overlaps('A','^A[12]$')[key]>1,'missed overlap above 1 mm')
+  head.position.copy(next.position);head.position.y-=50
   line.overlaps('A','^A[12]$')
   expect(!line.overlaps('A')[key],'crossing start')
   head.position.y+=100

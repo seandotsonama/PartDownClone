@@ -5,6 +5,7 @@ import {once} from 'node:events'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {pipeline} from 'node:stream/promises'
+import {overlapLimit} from './physics.mjs'
 
 const mode=process.argv[2]||'proof'
 if(!['check','proof','full','highlights'].includes(mode))throw Error('Choose check, proof, full or highlights.')
@@ -24,7 +25,7 @@ try {
     if(!window.studio?.checkMotion)throw Error('Missing physics checks. Rebuild with the current skill.')
     return window.studio.checkMotion()
   })
-  if(!report?.samples||!report.bodies||!report.reverseSeeks||!report.directSeeks||
+  if(!report?.samples||report.overlapLimitMm!==overlapLimit||!report.bodies||!report.reverseSeeks||!report.directSeeks||
      report.intervals!==report.samples-1||!(report.hz>=60)||!Number.isFinite(report.peakRelativeTravelMm))
     throw Error('Incomplete physics checks. Rebuild with the current skill.')
   if(errors.length)throw Error(errors.join('\n'))
