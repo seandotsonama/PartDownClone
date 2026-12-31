@@ -29,30 +29,95 @@ function projectedGap(a,b) {
     .map(v=>v.applyQuaternion(entry.rotation))
   const x=directions(a),y=directions(b)
   const center=b.box.getCenter(new Vector3()).sub(a.box.getCenter(new Vector3()))
+  const best=new Vector3()
   let gap=-Infinity
-  for (const axis of [center,...x,...y,...x.flatMap(u=>y.map(v=>u.clone().cross(v)))]) {
-    if (axis.lengthSq()<1e-12) continue
+  function project(axis) {
+    if (axis.lengthSq()<1e-12) return
     axis.normalize()
     if (axis.dot(center)<0) axis.negate()
     let high=-Infinity,low=Infinity
     const p=a.current,q=b.current
     for (let i=0;i<p.length;i+=3) high=Math.max(high,p[i]*axis.x+p[i+1]*axis.y+p[i+2]*axis.z)
     for (let i=0;i<q.length;i+=3) low=Math.min(low,q[i]*axis.x+q[i+1]*axis.y+q[i+2]*axis.z)
-    if (low>=high) return low-high
-    gap=Math.max(gap,low-high)
+    if (low-high>gap) {gap=low-high;best.copy(axis)}
+  }
+  for (const axis of [center,...x,...y,...x.flatMap(u=>y.map(v=>u.clone().cross(v)))]) {
+    project(axis)
+    if (gap>=0) return gap
+  }
+  for (let step=.5;gap< -overlapLimit&&step>.0001;step/=2) {
+    const n=best.clone()
+    const u=(Math.abs(n.z)<.8?new Vector3(0,0,1):new Vector3(1,0,0)).cross(n).normalize()
+    const v=n.clone().cross(u)
+    for (let i=0;i<12&&gap< -overlapLimit;i++) {
+      const angle=i*Math.PI/6
+      project(n.clone().addScaledVector(u,step*Math.cos(angle)).addScaledVector(v,step*Math.sin(angle)))
+    }
   }
   return gap
+}
+
+function wallClearance(part,wall,axis,facing) {
+  const vertices=entry=>Array.from({length:entry.current.length/3},(_,i)=>new Vector3().fromArray(entry.current,3*i))
+  const triangles=(entry,visit)=>{
+    const index=entry.mesh.geometry.index?.array
+    const n=index?.length??entry.current.length/3
+    for (let i=0;i<n;i+=3) visit(index?.[i]??i,index?.[i+1]??i+1,index?.[i+2]??i+2,i/3)
+  }
+  const surface=vertices(wall),center=new Vector3()
+  for (const v of surface) center.add(v)
+  center.divideScalar(surface.length)
+  let points=vertices(part)
+  if (axis) {
+    let lo=Infinity,hi=-Infinity
+    for (const v of surface) {
+      const h=axis.dot(v)
+      lo=Math.min(lo,h)
+      hi=Math.max(hi,h)
+    }
+    const original=points,heights=original.map(v=>axis.dot(v))
+    points=original.filter((v,i)=>heights[i]>=lo&&heights[i]<=hi)
+    const clip=(i,j)=>{
+      const a=heights[i],b=heights[j]
+      for (const h of [lo,hi]) if ((h-a)*(h-b)<0)
+        points.push(original[i].clone().lerp(original[j],(h-a)/(b-a)))
+    }
+    if (points.length!==original.length) triangles(part,(a,b,c)=>{clip(a,b);clip(b,c);clip(c,a)})
+    if (!points.length) return null
+  }
+  const n=new Vector3(),edge=new Vector3()
+  let gap=Infinity,crossed=false
+  triangles(wall,(i,j,k,face)=>{
+    const a=surface[i]
+    n.subVectors(surface[j],a).cross(edge.subVectors(surface[k],a)).normalize()
+    if (!n.lengthSq()||axis&&Math.abs(n.dot(axis))>1-1e-8) return
+    const side=n.dot(center)-n.dot(a)
+    facing[face]??=Math.sign(side)
+    if (Math.abs(side)<1e-9||Math.sign(side)!==facing[face]) crossed=true
+    if (side<0) n.negate()
+    const plane=n.dot(a)
+    let far=-Infinity
+    for (const v of points) {
+      const d=n.dot(v)-plane
+      gap=Math.min(gap,d)
+      far=Math.max(far,d)
+    }
+    if (far<0) crossed=true
+  })
+  return {gap,crossed}
 }
 
 export function verifyMotion(root,model,inspection=false) {
   const {duration,stages,highlights,physics}=model
   const {hz=60,tolerance,maxTravel,events,inspect,expected,inventory,refine,active,cutaway,
-         faults=[],trajectories={},rollers={}}=inspection?{tolerance:0}:physics??{}
+         faults=[],trajectories={},rollers={},transfers,containment}=inspection?{tolerance:0,transfers:[],containment:[]}:physics??{}
   if (!Number.isFinite(duration)||duration<=0) throw Error('Invalid cycle duration')
   if (!inspection && (!Number.isFinite(hz)||hz<60||!Number.isFinite(tolerance)||tolerance<0||
       !Number.isFinite(maxTravel)||maxTravel<=0||!Array.isArray(events)||!Array.isArray(inventory)||
       typeof inspect!=='function'||typeof expected!=='function'||!Array.isArray(faults)||!faults.length))
     throw Error('Missing or invalid scene physics checks. See the viewer contract in references/run.md.')
+  if (!Array.isArray(transfers)||!Array.isArray(containment))
+    throw Error('Declare transfers and containment for this scene. See references/run.md.')
 
   const bodies=new Map()
   root.traverse(o=>{
@@ -69,7 +134,51 @@ export function verifyMotion(root,model,inspection=false) {
   const boundaries=new Set([0,duration,...stages.map(s=>s[0]),...(highlights??[]).flatMap(s=>s.slice(0,2)),
                             ...(events??[]),...faults.map(f=>f.at)])
   const times=new Set(),audit=new Set(),cache=new Map()
-  const point=new Vector3(),rotation=new Quaternion()
+  const point=new Vector3(),previousPoint=new Vector3(),rotation=new Quaternion()
+  const vector=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)
+  const handoffs=transfers.map(({part,at,step,center=[0,0,0],velocity,speedTolerance,support,receiver,impact})=>{
+    if (!bodies.has(part)||!Number.isFinite(at)||!Number.isFinite(step)||step<=0||step>1/hz||
+        at-2*step<0||at+2*step>duration||!vector(center)||!vector(velocity)||
+        !Number.isFinite(speedTolerance)||speedTolerance<0||support!==undefined&&typeof support!=='function'||
+        receiver!==undefined&&(typeof receiver!=='string'||!receiver)||
+        impact!==undefined&&(!impact?.contact||!vector(impact.velocity))) throw Error('Invalid transfer '+part)
+    boundaries.add(at)
+    const probes=[-2,-1,0,1,2].map(i=>at+i*step)
+    for (const t of probes) times.add(t)
+    return {part,at,center,velocity,speedTolerance,support,receiver,impact,step,probes,positions:[]}
+  })
+  function releaseOf(id,t) {
+    return handoffs.find(h=>h.part===id&&Math.abs(t-h.at)<1e-8)
+  }
+  const enclosures=containment.map(({part,wall,start,end,axis,loose,seal,measure})=>{
+    if (part===wall||!bodies.has(part)||!bodies.has(wall)||![start,end].every(Number.isFinite)||
+        start<0||end>duration||start>=end||axis!==undefined&&(!vector(axis)||!axis.some(x=>x!==0))||
+        measure!==undefined&&typeof measure!=='function') throw Error('Invalid enclosure '+part)
+    boundaries.add(start)
+    boundaries.add(end)
+    const moves=[]
+    if (loose!==false) {
+      if (!loose||!Number.isFinite(loose.settle)||loose.settle<start||loose.settle>=end||
+          !Number.isFinite(loose.restSpeed)||loose.restSpeed<0||!Array.isArray(loose.contacts)||!loose.contacts.length)
+        throw Error('Missing loose item checks '+part)
+      boundaries.add(loose.settle)
+      const windows=loose.moves??(start<loose.settle?[[start,loose.settle]]:[])
+      if (!Array.isArray(windows)||start<loose.settle&&!windows.length) throw Error('Missing loose motion '+part)
+      for (const [from,to] of windows) {
+        if (!(from>=start&&from<to&&to<=loose.settle)) throw Error('Invalid loose motion '+part)
+        boundaries.add(from)
+        boundaries.add(to)
+        moves.push({from,to,moved:false})
+      }
+    }
+    if (seal!==undefined) {
+      if (typeof seal.clearance!=='function'||!(seal.start>=start&&seal.start<seal.end&&seal.end<=end))
+        throw Error('Invalid seal interval '+part)
+      boundaries.add(seal.start)
+      boundaries.add(seal.end)
+    }
+    return {part,wall,start,end,axis,loose,seal,measure,moves,seen:false,facing:[]}
+  })
   let cachedPoses=0
   for (const [id,track] of Object.entries(trajectories)) {
     const {start,fps,poses,release,impact,maxSpeed,restSpeed,contact,floor}=track
@@ -79,6 +188,9 @@ export function verifyMotion(root,model,inspection=false) {
         !Array.isArray(poses)||!Number.isInteger(release)||!Number.isInteger(impact)||
         release<0||release>=impact||impact>=poses.length-1||start+(poses.length-1)/fps>duration+1e-9)
       throw Error('Invalid discharge trajectory '+id)
+    const at=start+release/fps
+    const handoff=releaseOf(id,at)
+    if (at>0&&!handoff?.support&&!handoff?.impact) throw Error('Missing cached transfer '+id)
     const body=bodies.get(id).mesh
     let radius=0
     for (let i=0;i<body.geometry.attributes.position.count;i++)
@@ -147,7 +259,7 @@ export function verifyMotion(root,model,inspection=false) {
     }
   })
 
-  let changesContact=false,firstContacts
+  let changesContact=false,firstContacts,peakWallOverlap=0,peakVelocityError=0
   let peak=0,pairs=0,contacts=0,flights=0,samples=0,subdivisions=0,relativePeak=0
   let prior=new Map(),completed=new Set(),probe,rigid=new Map(),joins={}
   const observed=new Set(),snapshots=new Map(),releases=new Map()
@@ -197,6 +309,33 @@ export function verifyMotion(root,model,inspection=false) {
     })
     if (transforms.length!==bodies.size) fail('Missing physical mesh')
     if (forward&&first+second>maxTravel) return false
+    const measurements=[],walls=new Map()
+    const pair=(a,b)=>JSON.stringify([a,b].sort())
+    for (const check of enclosures) {
+      const {part,wall,start,end,axis,measure,seal}=check
+      if (t<start||t>end) continue
+      const item=bodies.get(part),shell=bodies.get(wall)
+      if (!boxes.has(part)||!boxes.has(wall)) fail('Missing enclosed geometry '+part+' in '+wall)
+      const key=pair(part,wall)
+      if (walls.has(key)) fail('Duplicate enclosure '+part+' in '+wall)
+      const open=axis&&(!seal||t<seal.start)
+      const result=measure?measure(t,item.mesh,shell.mesh):
+        wallClearance(item,shell,open&&new Vector3(...axis).transformDirection(shell.mesh.matrixWorld),check.facing)
+      if (result===null&&open) {
+        walls.set(key,null)
+        continue
+      }
+      if (!Number.isFinite(result?.gap)||typeof result.crossed!=='boolean') fail('Invalid wall measurement '+part)
+      const {gap,crossed}=result
+      if (crossed||gap< -overlapLimit) fail('Wall crossing '+part+' in '+wall+' gap '+gap+' mm')
+      walls.set(key,gap)
+      measurements.push([part,wall,gap])
+      if (seal&&t>=seal.start&&t<=seal.end) {
+        const clearance=seal.clearance(t,boxes)
+        if (!Number.isFinite(clearance)||clearance<=0) fail('Blocked seal '+part)
+        measurements.push(clearance)
+      }
+    }
     const ordered=[...boxes].sort((a,b)=>a[1].min.x-b[1].min.x)
     for (let i=0;i<ordered.length;i++) {
       const [id,box]=ordered[i],a=prior.get(id)
@@ -221,7 +360,8 @@ export function verifyMotion(root,model,inspection=false) {
           }
         }
         if (!overlap) continue
-        const measured=refine?.(id,other,t,box,b)
+        const key=walls.size&&pair(id,other)
+        const measured=walls.has(key)?walls.get(key)??0:refine?.(id,other,t,box,b)
         const gap=measured===undefined?projectedGap(bodies.get(id),bodies.get(other)):measured
         if (!Number.isFinite(gap)||gap< -overlapLimit||crossed&&gap<0) fail('Interference between '+[other,id].sort().join(' and '))
         if (forward) pairs++
@@ -235,16 +375,91 @@ export function verifyMotion(root,model,inspection=false) {
       if (!Number.isFinite(gap)||Math.abs(gap)>tolerance) fail('Missed contact '+id)
       if (forward) contacts++
     }
+    for (const h of handoffs) {
+      const {part,at,step,center,support,impact,probes,positions}=h
+      if (t<probes[0]||t>probes[4]) continue
+      if (!boxes.has(part)) fail('Missing transfer part '+part)
+      if (support&&t>=probes[1]&&t<=probes[3]) {
+        const {overlap,gap}=support(t,boxes)??{}
+        if (![overlap,gap].every(Number.isFinite)||t<=at&&Math.abs(gap)>tolerance||
+            (t===at?Math.abs(overlap)>tolerance:t<at?overlap<0:overlap>0)||
+            t===probes[1]&&overlap===0||t===probes[3]&&overlap===0)
+          fail('Incorrect support release '+part)
+        measurements.push([overlap,gap])
+        if (t>at&&!h.receiver&&!state.flights[part]) fail('Missing flight after release '+part)
+      }
+      if (h.receiver&&t===at&&!Object.hasOwn(state.contacts,h.receiver)) fail('Missing receiving support '+part)
+      if (impact&&t===at&&!Object.hasOwn(state.contacts,impact.contact)) fail('Missing transfer impact '+part)
+      if (!forward||!probes.includes(t)) continue
+      positions.push(new Vector3(...center).applyMatrix4(bodies.get(part).mesh.matrixWorld))
+      if (t===probes[4]) {
+        let incoming
+        for (const side of [-1,1]) {
+          const v=positions[2].clone().multiplyScalar(-3).addScaledVector(positions[2+side],4)
+            .sub(positions[2+2*side]).multiplyScalar(side/(2*step))
+          const target=side===1&&impact?impact.velocity:h.velocity
+          const error=Math.max(v.distanceTo(new Vector3(...target)),incoming&&!impact?v.distanceTo(incoming):0)
+          if (error>h.speedTolerance+1e-6) fail('Transfer velocity '+part+' error '+error+' mm/s')
+          peakVelocityError=Math.max(peakVelocityError,error)
+          incoming=v
+        }
+      }
+    }
+    for (const check of enclosures) {
+      const {part,wall,start,end,loose}=check
+      if (t<start||t>end) continue
+      const gap=walls.get(pair(part,wall))
+      if (forward&&gap!==null) {
+        peakWallOverlap=Math.max(peakWallOverlap,-gap)
+        check.seen=true
+      }
+      if (!loose) continue
+      const resting=t>=loose.settle
+      if (resting&&(gap===null||state.flights[part])) fail('Unsettled loose item '+part)
+      if (state.grips?.[part]||Object.values(state.joins??{}).some(j=>j.members.includes(part)&&j.members.includes(wall)))
+        fail('Attached loose item '+part)
+      if ((resting||!state.flights[part])&&!loose.contacts.some(id=>Object.hasOwn(state.contacts,id)))
+        fail('Unsupported loose item '+part)
+      if (!forward) continue
+      const frame=bodies.get(wall)
+      const origin=new Vector3().setFromMatrixPosition(frame.mesh.matrixWorld)
+      const inverse=frame.rotation.clone().invert()
+      const data=bodies.get(part).current
+      const moves=check.moves.filter(m=>m.from<=t&&t<=m.to&&!m.moved)
+      if (!moves.length&&!resting) continue
+      for (const m of moves) m.initial??=new Float64Array(data.length)
+      if (resting) check.last??=new Float64Array(data.length)
+      for (let i=0;i<data.length;i+=3) {
+        point.fromArray(data,i).sub(origin).applyQuaternion(inverse)
+        for (const m of moves) {
+          if (t===m.from) point.toArray(m.initial,i)
+          else if (point.distanceTo(previousPoint.fromArray(m.initial,i))>tolerance) m.moved=true
+        }
+        if (t>loose.settle&&point.distanceTo(previousPoint.fromArray(check.last,i))>loose.restSpeed*(t-check.time)+1e-7)
+          fail('Unsettled loose item '+part)
+        if (resting) point.toArray(check.last,i)
+      }
+      check.time=t
+      if (moves.some(m=>t===m.to&&!m.moved)) fail('Fixed loose item '+part)
+    }
     if (forward) for (const id of releases.keys()) if (!Object.hasOwn(state.flights,id)) releases.delete(id)
     for (const [id,{origin,velocity,seconds,center}] of Object.entries(state.flights)) {
       if (![origin,velocity,center].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||
           !Number.isFinite(seconds)||seconds<0) fail('Invalid flight '+id)
       if (!boxes.has(id)) fail('Missing falling body '+id)
+      const handoff=releaseOf(id,t-seconds)
+      if (t-seconds>1e-8&&!handoff?.support&&!handoff?.impact) fail('Missing support release '+id)
+      if (handoff) {
+        const actual=new Vector3(...handoff.center).applyMatrix4(bodies.get(id).mesh.matrixWorld)
+        if (actual.distanceTo(new Vector3(...center))>tolerance||
+            new Vector3(...velocity).distanceTo(new Vector3(...(handoff.impact?.velocity??handoff.velocity)))>handoff.speedTolerance)
+          fail('Invalid free fall '+id)
+      }
       if (forward) {
         const launch=releases.get(id)
         const start=t-seconds
         if (!launch||seconds===0&&Math.abs(start-launch.start)>1e-8) {
-          if (Math.abs(start)>1e-8&&!events.some(at=>Math.abs(start-at)<1e-8)||Math.abs(start-t)>1e-8)
+          if (Math.abs(start)>1e-8&&!handoff&&!events.some(at=>Math.abs(start-at)<1e-8)||Math.abs(start-t)>1e-8)
             fail('Missing release event '+id)
           releases.set(id,{start,origin:[...origin],velocity:[...velocity]})
         } else if (Math.abs(start-launch.start)>1e-8||origin.some((v,i)=>Math.abs(v-launch.origin[i])>1e-7)||
@@ -334,7 +549,7 @@ export function verifyMotion(root,model,inspection=false) {
       completed=done
       prior=new Map(Array.from(boxes,([id,b])=>[id,b.clone()]))
     }
-    if (audit.has(t)) return JSON.stringify([transforms,[...boxes],state],(_,x)=>{
+    if (audit.has(t)) return JSON.stringify([transforms,[...boxes],state,measurements],(_,x)=>{
       if (typeof x==='number'&&!Number.isFinite(x)) fail('Invalid process measurement')
       return x
     })
@@ -365,6 +580,8 @@ export function verifyMotion(root,model,inspection=false) {
     last=t
   }
   for (const id of bodies.keys()) if (!observed.has(id)) throw Error('Never present during playback '+id)
+  for (const h of handoffs) if (h.positions.length!==5) throw Error('Unresolved transfer '+h.part)
+  for (const c of enclosures) if (!c.seen) throw Error('Never entered '+c.wall+' for '+c.part)
   for (const [t,baseline] of [...snapshots].reverse()) {
     model.update(t)
     if (sample(t)!==baseline) throw Error('Reverse seek changed the physical state at '+t+' s')
@@ -391,12 +608,15 @@ export function verifyMotion(root,model,inspection=false) {
     detected.push(expect)
   }
   for (const [count,prefix] of [[!inspection,'Visibility mismatch for '],[changesContact,'Missed contact '],
+                                [handoffs.some(h=>h.support),'Incorrect support release '],
+                                [enclosures.length,'Wall crossing '],[enclosures.some(c=>c.seal),'Blocked seal '],
                                 [flights,'Invalid free fall '],[completed.size,'Reversed process change ']]) {
     if (count&&!detected.some(m=>m.startsWith(prefix))) throw Error('Missing fault case for '+prefix.trim())
   }
   model.update(0)
   if (sample(0)!==snapshots.get(0)) throw Error('Reset changed the physical state')
   return {hz,samples,bodies:bodies.size,reverseSeeks:snapshots.size,directSeeks:boundaries.size,
+          transfers:handoffs.length,enclosures:enclosures.length,peakVelocityError,peakWallOverlap,
           intervals:samples-1,subdivisions,peakTravelMm:peak,peakRelativeTravelMm:relativePeak,
           overlapLimitMm:overlapLimit,toleranceMm:tolerance,refinedPairs:pairs,contacts,flights,cachedPoses,rollers:drums.length,
           completed:completed.size,crossingProbe:probe,detected}
@@ -405,6 +625,8 @@ export function verifyMotion(root,model,inspection=false) {
 export function assemblyPhysics(assembly,motion,objects,drives) {
   const {physics,timeline}=motion
   if (!Array.isArray(physics?.contacts)) throw Error('Missing assembly physics checks in motion.json')
+  if (physics.transfers?.length||physics.containment?.length)
+    throw Error('Use a custom scene for transfers and containment checks')
   const {hz,tolerance,maxTravel,contacts,fixedFits={},shafts=[]}=physics
   const solids=new Map()
   for (const group of objects.values()) {
@@ -483,7 +705,7 @@ export function assemblyPhysics(assembly,motion,objects,drives) {
     return {part,on,name,drive,clearance,times}
   })
   return {
-    hz,tolerance,maxTravel,events:timeline.map(([t])=>t),faults,inventory:[...solids.keys()],
+    hz,tolerance,maxTravel,events:timeline.map(([t])=>t),faults,inventory:[...solids.keys()],transfers:[],containment:[],
     expected(t){
       const ids=supports.filter(s=>!s.times||s.times.some(([a,b])=>t>=a&&t<=b)).map(s=>s.name)
       return {contacts:ids,completed:[],flights:[]}

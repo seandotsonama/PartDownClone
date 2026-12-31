@@ -26,6 +26,8 @@ try {
     return window.studio.checkMotion()
   })
   if(!report?.samples||report.overlapLimitMm!==overlapLimit||!report.bodies||!report.reverseSeeks||!report.directSeeks||
+     !Number.isInteger(report.transfers)||!Number.isInteger(report.enclosures)||
+     !Number.isFinite(report.peakVelocityError)||!Number.isFinite(report.peakWallOverlap)||
      report.intervals!==report.samples-1||!(report.hz>=60)||!Number.isFinite(report.peakRelativeTravelMm))
     throw Error('Incomplete physics checks. Rebuild with the current skill.')
   if(errors.length)throw Error(errors.join('\n'))
