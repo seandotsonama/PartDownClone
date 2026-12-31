@@ -154,3 +154,111 @@ export function verifyMotion(root, model, inspection) {
   return {hz,samples:times.size,bodies:bodies.size,reverseSeeks:snapshots.size,peakTravelMm:peak,
           toleranceMm:tolerance,refinedPairs:pairs,contacts,flights,completed:completed.size,detected}
 }
+
+export function assemblyPhysics(assembly,motion,objects,drives) {
+  const {physics,timeline}=motion
+  if (!Array.isArray(physics?.contacts)) throw Error('Missing assembly physics checks in motion.json')
+  const {hz,tolerance,maxTravel,contacts,fixedFits={},shafts=[]}=physics
+  const solids=new Map()
+  for (const group of objects.values()) {
+    for (const child of group.children) if (child.isMesh) solids.set(child.name,child)
+  }
+  function solid(id) {
+    if (!solids.has(id)) throw Error('Unknown solid in physics checks: '+id)
+    return solids.get(id)
+  }
+  const pairs=new Map()
+  const key=(a,b)=>JSON.stringify([a,b].sort())
+  function driver(o) {
+    while (o && !drives.some(d=>d.drive===o)) o=o.parent
+    return o
+  }
+  for (const [a,others] of Object.entries(fixedFits)) for (const b of others) {
+    const first=solid(a), second=solid(b)
+    if (!assembly.checked || driver(first)!==driver(second))
+      throw Error('Fixed fits require a rigid connection and check no_collisions(): '+a+' and '+b)
+    const relative=()=>first.matrixWorld.clone().invert().multiply(second.matrixWorld).elements
+    const rest=relative()
+    pairs.set(key(a,b),()=>relative().every((v,i)=>Math.abs(v-rest[i])<1e-7)?0:undefined)
+  }
+
+  function profile(id) {
+    const points=solid(id).geometry.attributes.position
+    return Array.from({length:points.count},(_,i)=>[Math.hypot(points.getX(i),points.getY(i)),points.getZ(i)])
+  }
+  for (const {shaft,bores,beside=[]} of shafts) {
+    const points=profile(shaft)
+    const bottom=Math.min(...points.map(([,z])=>z))
+    const journal=Math.max(...points.filter(([,z])=>z===bottom).map(([r])=>r))
+    const head=Math.min(...points.filter(([r])=>r>journal+1e-5).map(([,z])=>z))
+    const radius=Math.max(...points.map(([r])=>r))
+    const axis=solid(shaft).matrixWorld.elements
+    for (const id of bores) {
+      const bore=Math.min(...profile(id).map(([r])=>r))
+      const center=solid(id).matrixWorld.elements
+      pairs.set(key(shaft,id),(a,boxA,boxB)=>{
+        if (Math.abs(axis[10]-1)>1e-7 || Math.abs(center[10]-1)>1e-7) return
+        const offset=Math.hypot(axis[12]-center[12],axis[13]-center[13])
+        return Math.min(bore-journal-offset,head+axis[14]-(a===id?boxA:boxB).max.z)
+      })
+    }
+    for (const id of beside) {
+      solid(id)
+      pairs.set(key(shaft,id),(a,boxA,boxB)=>{
+        if (Math.abs(axis[10]-1)>1e-7) return
+        const box=a===id?boxA:boxB
+        return box.distanceToPoint(new Vector3(axis[12],axis[13],box.max.z))-radius
+      })
+    }
+  }
+
+  const subject=contacts.length?solid(contacts[0].part):solids.values().next().value
+  const faults=[{at:0,expect:'Visibility mismatch for '+subject.name,inject(){
+    subject.visible=false
+    return ()=>{subject.visible=true}
+  }}]
+  const supports=contacts.map(({part,on,pose,joint,clearance})=>{
+    solid(part)
+    solid(on)
+    const name=part+' on '+on
+    if (!pose) return {part,on,name}
+    const drive=drives.find(d=>d.node.joint===joint && d.node.kind==='cylindrical')?.drive
+    const times=timeline.flatMap(([t,p],i)=>p===pose?[[t,timeline[i+1]?.[1]===p?timeline[i+1][0]:t]]:[])
+    if (!drive || !times.length || !Number.isFinite(clearance) || clearance<=0) throw Error('Invalid contact '+name)
+    for (const delta of [-1,1]) faults.push({
+      at:times[0][0],expect:delta<0?'Interference between '+[part,on].sort().join(' and '):'Missed contact '+name,
+      inject(){
+        const z=drive.position.z
+        drive.position.z+=delta
+        return ()=>{drive.position.z=z}
+      }
+    })
+    return {part,on,name,drive,clearance,times}
+  })
+  return {
+    hz,tolerance,maxTravel,events:timeline.map(([t])=>t),faults,
+    refine(a,b,t,boxA,boxB){return pairs.get(key(a,b))?.(a,boxA,boxB)},
+    inspect(t,boxes){
+      const required={}
+      for (const {part,on,name,drive,clearance,times} of supports) {
+        const top=boxes.get(part), base=boxes.get(on)
+        const gap=top.min.z-base.max.z
+        if (drive) {
+          const seated=times.some(([a,b])=>t>=a && t<=b)
+          if (Math.abs(drive.rotation.z)>1e-7 && gap<clearance-1e-6)
+            throw Error('Insufficient swing clearance for '+name+' at '+t+' s')
+          if (!seated) {
+            if (Math.abs(gap-drive.position.z)>tolerance) throw Error('Incorrect lift for '+name+' at '+t+' s')
+            continue
+          }
+          const offset=top.getCenter(new Vector3()).sub(base.getCenter(new Vector3()))
+          if (Math.hypot(offset.x,offset.y)>tolerance) throw Error('Off-center contact '+name+' at '+t+' s')
+        }
+        if (['x','y'].some(k=>Math.min(top.max[k],base.max[k])<=Math.max(top.min[k],base.min[k])))
+          throw Error('Unsupported part '+part+' at '+t+' s')
+        required[name]=gap
+      }
+      return {contacts:required,completed:[],flights:{}}
+    }
+  }
+}

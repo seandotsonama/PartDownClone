@@ -22,13 +22,14 @@ Use the [longer copyable prompt](references/Partdown-prompt.md) for a new sessio
 | `Build prompt.md` | The resolved brief, dimensions, evidence, sequence, assumptions, deliverables and acceptance checks. |
 | `.part` | One reusable custom design. Parameters drive sketches, solid features, mounting frames, finish and contact datums. |
 | `.asm` | Instances, coordinate frames, constraints, limits, start positions and named configurations. |
-| PartUp | Checks the Partdown source and exports exact CAD as STEP. The examples target Partdown 2 and were tested with PartUp 0.2.19. |
+| PartUp | Checks the Partdown source and exports exact CAD as STEP. The examples target Partdown 2 and use PartUp 0.2.23 for automatic assembly loading. |
 | STEP and meshes | STEP stores a geometric snapshot. A tessellator such as FreeCAD converts its surfaces to triangles for a viewer. Keep the Partdown source alongside it. |
-| Project motion code | Sequence, travel profiles, part ownership, robot calculations, interlocks, effects, timing and camera cuts. |
+| `motion.json` | Timed pose names, stage labels, required contacts, clearance checks, cameras and film cuts for the shared assembly viewer. |
+| Custom `scene.mjs` | Optional process logic such as part ownership, robot calculations, interlocks and effects. |
 | Three.js and a browser | Interactive 3D rendering, camera controls, timeline and frame capture. |
 | FFmpeg | Encodes captured frames into an MP4. |
 
-The important distinction is **position versus time**. The swing clamp has a raised pose and a seated pose. The motion program sets the order, travel time, hold time and return.
+The important distinction is **position versus time**. The swing clamp has a raised pose and a seated pose. The timeline sets the order, travel time, hold time and return.
 
 ## Resolve the engineering brief
 
@@ -114,17 +115,14 @@ Check the range separately. `partup check arm-motion.asm --set lift=19` should f
 1. Build and verify every affected part and assembly. Read the errors, fix the design and rebuild. Inspect values from `partup info` or the JSON build report. Check scale, bounds, part counts, orientation and representative dimensions against the brief.
 2. Tessellate the actual STEP solids. Track the source filename, instance ID, local origin, coordinate axes, mesh, material, joint limits and contact points. Preserve exact measurements separately from mesh bounds. The [STEP export](https://pzfreo.github.io/partup/partdown-2/export/) does not carry the live mechanism. Export the placement and pose data separately or read the specific source constructs the project uses.
 3. Choose one transform convention. With local meshes, compose parent frame, parent mount, joint transform and inverse child mount, including offsets and any alignment flip. With posed assembly meshes, apply the change from the exported pose. Never apply a baked placement twice. Compare a moved frame against an independently built endpoint.
-4. Derive playback and film frames from the same time. Read the clamp's three named poses. Swing while raised, lower after alignment, dwell, lift fully and swing back. The example below interpolates between consecutive poses, each given as `[angleDegrees, liftMillimeters]`. Use a fresh time calculation for every seek.
+4. Use the shared [assembly loader](scripts/assembly.py) for a single assembly of parts with fixed, revolute, prismatic or cylindrical joints. PartUp 0.2.23 supplies the assembly contract, indexed component IDs and placements. The builder measures the local attachment frames through PartUp and meshes each design in its own coordinates. A joint connects its parent and child by name. Never identify parts by volume or STEP order.
+5. Put the timing in [motion.json](assets/clamp/motion.json) alongside `Partdown/`. Each entry in `timeline` gives seconds, a pose name and an optional stage label. Repeating a pose creates a hold. The shared viewer interpolates joint coordinates from absolute time and renders the same motion for the film. The following excerpt shows the timing only. Include the [required physics settings](references/run.md#required-checks-for-automatic-assemblies) with every motion file.
 
-```js
-function interpolatePose(t, start, finish, from, to) {
-  const u = Math.max(0, Math.min(1, (t - start) / (finish - start)))
-  const k = u ** 3 * (10 - 15 * u + 6 * u * u)
-  return from.map((x, i) => x + (to[i] - x) * k)
-}
+```json
+{"timeline": [[0, "open", "Open"], [0.65, "open", "Swing over"], [2.65, "aligned"], [2.9, "aligned", "Lower"], [3.9, "seated", "Clamp"]]}
 ```
 
-Over the swing interval from 0.65 to 2.65 seconds, `interpolatePose(1.65, 0.65, 2.65, [90, 18], [0, 18])` gives 45° and 18 mm. For a mesh exported open, subtract the open coordinates before applying the movement. The [complete implementation](assets/clamp/scene.mjs) applies the same rotation to the arm, spindle, shoe and pad. Its pose reader is specific to the supplied clamp. For other assemblies export structured values or implement the matching parser.
+At 1.65 s the arm is at 45° with 18 mm lift. The full clamp timeline holds, lifts clear and swings back. Edit the assembly for new poses or dimensions. Use [the build guide](references/run.md) for the loader's supported syntax and test command. Reserve `scene.mjs` for projects that need additional logic. Its presence selects the custom path.
 
 ## Scale from a part to a workcell
 

@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 import {pipeline} from 'node:stream/promises'
 
 const mode=process.argv[2]||'proof'
-if(!['proof','full','highlights'].includes(mode))throw Error('Choose proof, full or highlights.')
+if(!['check','proof','full','highlights'].includes(mode))throw Error('Choose check, proof, full or highlights.')
 const fps=30
 const browser=await chromium.launch({
   headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -18,8 +18,15 @@ try {
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route(/^https?:/,r=>r.abort())
-  await page.goto(pathToFileURL(resolve('build/Viewer.html')).href)
+  await page.goto(pathToFileURL(resolve(mode==='check' && process.argv[3] ? process.argv[3] : 'build/Viewer.html')).href)
   if(errors.length)throw Error(errors.join('\n'))
+  const report=await page.evaluate(()=>{
+    if(!window.studio?.checkMotion)throw Error('Missing physics checks. Rebuild with the current skill.')
+    return window.studio.checkMotion()
+  })
+  if(!report?.samples||!report.bodies||!report.reverseSeeks)throw Error('Incomplete physics checks.')
+  if(errors.length)throw Error(errors.join('\n'))
+  console.log('Motion checks passed',JSON.stringify(report))
   const {duration,title,highlights}=await page.evaluate(()=>{
     const {duration,title,highlights,seek}=window.studio
     const a=seek(duration/3)
@@ -49,7 +56,7 @@ try {
   if(mode==='proof'){
     mkdirSync('build/proof',{recursive:true})
     for await(const bytes of frames())writeFileSync('build/proof/'+String(total).padStart(4,'0')+'.jpg',bytes)
-  }else{
+  }else if(mode!=='check'){
     const temp='build/'+mode+'.pending.mp4'
     const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(fps),'-vcodec','mjpeg','-i','pipe:0',
       '-vf','scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p',
