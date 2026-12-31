@@ -48,7 +48,7 @@ export async function check(p,path,viewer){
   assert.ok(poses[k+12][2]<poses[k][2]-1)
   stops[id]={contact,release,settled,impact:impact/records.fps,speed}
  }
- const result=await p.evaluate(({belts,stops,dies})=>{
+ const result=await p.evaluate(({belts,stops,dies,kit})=>{
   const expect=(ok,m)=>{if(!ok)throw Error(m)}
   const near=(x,y,d=.006)=>Math.abs(x-y)<d
   const dist=(x,y)=>Math.hypot(...x.map((v,i)=>v-y[i]))
@@ -56,6 +56,84 @@ export async function check(p,path,viewer){
    const r=2*(b*z-c*y),s=2*(c*x-a*z),t=2*(a*y-b*x)
    return [p[0]+x+w*r+b*t-c*s,p[1]+y+w*s+c*r-a*t,p[2]+z+w*t+a*s-b*r]
   }
+  const {D,E}=line.root,bag=E.getObjectByName('K01.pouch')
+  const wall=bag.getObjectByName('pouch film').geometry.attributes.position
+  const sleeve=E.getObjectByName('forming film').geometry.attributes.position
+  const kitIds=['K01.head','K01.upper','K01.lower','K01.base','K01.hood']
+  const items=kitIds.map((id,i)=>{
+   const part=D.getObjectByName(id),points=new Map(),track=kit[id]
+   part.updateWorldMatrix(true,true)
+   const inverse=part.matrixWorld.clone().invert()
+   part.traverse(m=>{
+    if(!m.isMesh)return
+    const mat=inverse.clone().multiply(m.matrixWorld)
+    for(let j=0;j<m.geometry.attributes.position.count;j++){
+     const v=m.getVertexPosition(j,m.position.clone()).applyMatrix4(mat)
+     points.set(v.toArray().join(),v)
+    }
+   })
+   const vertices=[...points.values()],bottom=Math.min(...vertices.map(v=>v.z))
+   const foot=Math.max(...vertices.filter(v=>v.z-bottom<.001).map(v=>Math.abs(v.x)))
+   const start=70+i*1.8+track.gate
+   expect(near(bottom,-track.pad)&&track.poses.length===1365,'kit profile '+id)
+   return {part,track,vertices,foot,start,hit:start+Math.sqrt(389/9810)}
+  })
+  function depth(p,field,rows,top,span){
+   const f=(top-p.z)*rows/span,i=Math.min(rows-1,Math.max(0,Math.floor(f))),r=f-i
+   const x=Math.abs(p.x), y=p.x<0?-p.y:p.y
+   let l=i*49+12,h=l+24
+   const Y=j=>field.getY(j)*(1-r)+field.getY(j+49)*r
+   if(y<Y(l)||y>Y(h))return Math.max(Y(l)-y,y-Y(h))
+   while(h-l>1){
+    const j=(l+h)>>1
+    if(Y(j)<y)l=j
+    else h=j
+   }
+   const a=y<r*field.getY(l+49)+(1-r)*field.getY(h)?l:h+49,b=l+49,c=h
+   const dx=field.getX(b)-field.getX(a),dy=field.getY(b)-field.getY(a),dz=field.getZ(b)-field.getZ(a)
+   const ex=field.getX(c)-field.getX(a),ey=field.getY(c)-field.getY(a),ez=field.getZ(c)-field.getZ(a)
+   const nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex
+   return Math.sign(nx)*((x-field.getX(a))*nx+(y-field.getY(a))*ny+(p.z-field.getZ(a))*nz)/Math.hypot(nx,ny,nz)
+  }
+  let filmOverlap=0,samples=0,settling=0
+  const v=bag.position.clone()
+  function cached(part,p){
+   expect(p.length===7&&p.every(Number.isFinite)&&near(Math.hypot(...p.slice(3)),1,.00001)&&
+    part.position.distanceTo(v.fromArray(p))<.004&&part.quaternion.angleTo(part.quaternion.clone().fromArray(p,3).normalize())<.0001,'kit cache '+part.name)
+  }
+  function contain(part,vertices,t){
+   const m=bag.matrixWorld.clone().invert().multiply(part.matrixWorld)
+   for(const point of vertices){
+    v.copy(point).applyMatrix4(m)
+    if(v.z>151.5&&t<91.03){
+     v.z+=748.5
+     if(v.z>1270)continue
+     filmOverlap=Math.max(filmOverlap,depth(v,sleeve,48,1270,370))
+    }else{
+     if(t>=91.03&&t<=92.44)expect(v.z<128.5,'in seal jaws '+part.name)
+     filmOverlap=Math.max(filmOverlap,Math.abs(v.z)-151.5,depth(v,wall,52,151.5,303))
+    }
+    expect(filmOverlap<=1,'film crossing '+part.name)
+   }
+  }
+  function transfer(track,i){
+   const pivot=[[0,0,22],[0,0,28],[0,-2,42],[0,0,5],[0,-1,25]][i]
+   const path=track.poses.map(p=>pin([p.slice(0,3),p.slice(3)],pivot))
+   const release=Math.round(track.release*120),exit=path.findIndex(p=>p[0]>=3850)
+   const speed=j=>(path[j][0]-path[j-1][0])*120
+   expect(near(speed(release),335,.2)&&near(speed(release+1),335,18),'belt velocity '+i)
+   expect(speed(exit)>1000&&near(speed(exit),speed(exit+1),35),'chute velocity '+i)
+   let flight=0,best=0
+   for(let j=1;j<path.length-1;j++){
+    const delta=path[j].map((x,k)=>(path[j+1][k]+path[j-1][k]-2*x)*120)
+    flight=path[j][2]<1680&&path[j][2]>920&&dist(delta,[0,0,-9810/120])<5?flight+1:0
+    best=Math.max(best,flight)
+   }
+   const rest=20*dist(path.at(-1),path.at(-7))
+   settling=Math.max(settling,rest)
+   expect(best>=6&&rest<2,'kit fall or settling '+i+' '+best+' '+rest)
+  }
+  items.forEach(({track},i)=>transfer(track,i))
   const I=t=>line.inspect(line.clockAt(t))
   const seen={},touch={},negatives=[]
   const inventory=[]
@@ -134,12 +212,17 @@ export async function check(p,path,viewer){
   function gravity(o){
    o.hopper.forEach((p,i)=>expect(near(p[2],Math.max(994.5,1260-4905*Math.max(0,o.t-49.2-i*.6)**2)),'impossible fall'))
    o.pieces.forEach((p,i)=>{
-    const dt=o.t-(70.56+i*1.8)
-    if(dt>=0&&dt<Math.sqrt(389/9810))expect(near(p[4],2039.5+(i===1?18:0)-4905*dt**2),'gate drop '+p[0])
-    if(p[1]==='tube'){
-     const elapsed=o.t-87.64-(156-[-108,1,103,-53,51][i])/335-355/600
-     expect(near(p[4],1735+(i===1?18:0)-4905*elapsed**2),'fill drop '+p[0])
+    const {start,hit,track,foot}=items[i],dt=o.t-start
+    if(o.t>=70+i*1.8+.33&&o.t<hit+.045){
+     for(let j=0;j<2;j++){
+      const gap=(2*j-1)*D.getObjectByName('D_door'+i+j).position.x-foot
+      expect(dt<0?gap<=.002:gap>=-.002,'gate support '+p[0])
+     }
+     const rise=Math.max(0,o.t-hit)
+     const z=2039.5+track.pad-4905*Math.max(0,Math.min(dt,hit-start))**2+4905*rise*(.045-rise)
+     expect(near(p[4],z)&&p[1]===(dt<0?'gate ':'chute ')+(i+1),'gate drop '+p[0])
     }
+    if(o.t>=hit+.045&&o.t<87.64)expect(near(p[4],1845+track.pad)&&p[1]==='pocket','pocket support '+p[0])
    })
   }
   const pts=[
@@ -164,16 +247,31 @@ export async function check(p,path,viewer){
   }
   for(let i=0;i<4;i++)pts.push(49.2+i*.6,49.2+i*.6+Math.sqrt(265.5/4905),71+i*1.8,71.8+i*1.8,24.87+(440-110*i)*4.3/1098)
   for(let i=0;i<5;i++){
-   const a=70+i*1.8,b=87.64+(156-[-108,1,103,-53,51][i])/335
-   pts.push(a,a+.33,a+.56,a+.56+Math.sqrt(389/9810),a+.83,a+.99,b,b+355/600,b+355/600+Math.sqrt((986.5+(i===1?18:0)-[17,15,-97,-12,-95][i])/4905))
+   const a=70+i*1.8,{start,hit,track}=items[i]
+   pts.push(a,a+.33,a+.56,start,hit,hit+.045,a+.83,a+.99,87.64+track.release)
+   for(const level of [1714,900-track.radius]){
+    const j=track.poses.findIndex(p=>p[2]<=level),z=track.poses[j-1][2]
+    pts.push(87.64+(j-1+(z-level)/(z-track.poses[j][2]))/120)
+   }
   }
   const events=new Map(pts.map(t=>[line.clockAt(t),null]))
   const ticks=new Set(Array.from({length:total+1},(_,j)=>j/60))
   for(const t of pts)for(const d of [-.00001,0,.00001])ticks.add(line.clockAt(Math.min(99,Math.max(0,t+d))))
+  const native=new Map(Array.from({length:1365},(_,j)=>[line.clockAt(87.64)+j/120,j]))
+  for(const k of native.keys())ticks.add(k)
   for(const instant of [...ticks].sort((a,b)=>a-b)){
    const o=line.inspect(instant),t=o.t
    population(o)
    gravity(o)
+   if(native.has(instant)){
+    bag.updateWorldMatrix(true,false)
+    for(const {part,vertices,track} of items){
+     part.updateWorldMatrix(true,false)
+     cached(part,track.poses[native.get(instant)])
+     if(part.position.z<1270+track.radius)contain(part,vertices,t)
+     samples++
+    }
+   }
    if(events.has(instant))events.set(instant,JSON.stringify(o))
    for(const cell of 'ABCD'){
     const hits=line.overlaps(cell)
@@ -242,7 +340,7 @@ export async function check(p,path,viewer){
    if(o.pieces.some(m=>m[1]==='tube'||m[1]==='fill chute'))expect(o.jaws===0&&o.counts[1]===5&&o.seal.bottom,'release interlock '+t)
    if(!clearAt&&o.pieces.every(m=>m[1]==='pouch'))clearAt=t
    if(t>=91.03&&t<=92.44)expect(o.pieces.every((m,k)=>m[1]==='pouch'&&m[4]+[48,74,86,13,55][k]<877),'seal clearance '+t)
-   if(t>=87.64&&t<91)for(let n=0;n<5;n++)peak=Math.max(peak,60*dist(o.pieces[n].slice(2),prev.pieces[n].slice(2)))
+   if(t>=87.64&&t<91&&t>prev.t)for(let n=0;n<5;n++)peak=Math.max(peak,dist(o.pieces[n].slice(2),prev.pieces[n].slice(2))/(t-prev.t))
    prev=o
   }
   expect(slide<144&&peak<5000&&clearAt>87.64&&clearAt<91,'speed or clearance '+slide+' '+peak+' '+clearAt)
@@ -262,6 +360,7 @@ export async function check(p,path,viewer){
    for(const k of ['arms','hands','body','legs','hip','other','blanks','hopper'])expect(dist(a[k].flat(),b[k].flat())<.15,'handoff '+k+' '+t)
    for(const [k,n] of [['heads',1],['pieces',2]])expect(a[k].every((x,i)=>dist(x.slice(n),b[k][i].slice(n))<.15),'handoff '+k+' '+t)
    expect(JSON.stringify(line.inspect(instant))===s,'reverse seek '+t)
+   expect(JSON.stringify(line.inspect(instant))===s,'paused '+t)
    I(99);I(0)
    expect(JSON.stringify(line.inspect(instant))===s,'seek '+t)
   }
@@ -276,6 +375,24 @@ export async function check(p,path,viewer){
   head.visible=true
   const floated=I(49.35);floated.hopper[0][2]+=10
   mustFail('impossible fall',()=>gravity(floated))
+  const {part,track,start,vertices}=items[0],dropped=I(start+.05)
+  dropped.pieces[0][4]+=10
+  mustFail('gate drop K01.head',()=>gravity(dropped))
+  I(87.64)
+  const bad=track.poses[0].slice()
+  bad[0]+=10
+  mustFail('kit cache K01.head',()=>cached(part,bad))
+  cached(part,track.poses[0])
+  I(92)
+  bag.updateWorldMatrix(true,false)
+  part.position.x+=200
+  part.updateWorldMatrix(true,false)
+  const saved=filmOverlap
+  mustFail('film crossing K01.head',()=>contain(part,vertices,92))
+  filmOverlap=saved
+  I(92)
+  part.updateWorldMatrix(true,false)
+  contain(part,vertices,92)
   const miss=line.inspect(touch.A0).heads[0].slice(1);miss[1]-=35
   mustFail('missed cam',()=>guide('A',miss))
   const open=I(87);open.seal.edgeGap=55
@@ -296,8 +413,8 @@ export async function check(p,path,viewer){
   negatives.push('between-frame collision')
   population(I(0));gravity(I(49.35));seal(I(87));guide('A',line.inspect(touch.A0).heads[0].slice(1))
   expect(!line.overlaps('A','^A[12]$')[key],'reset crossing')
-  return {parts:inventory.length,samples:ticks.size,clearanceSamples:frames,loads:Object.keys(stops).length,events:events.size,touch,release:seen,slide,peak,bowl,feed,clearAt:line.clockAt(clearAt),lead:91.03-clearAt,negatives}
- },{belts:records.belts,stops,dies})
+  return {kitPoses:samples,filmOverlap,settling,parts:inventory.length,samples:ticks.size,clearanceSamples:frames,loads:Object.keys(stops).length,events:events.size,touch,release:seen,slide,peak,bowl,feed,clearAt:line.clockAt(clearAt),lead:91.03-clearAt,negatives}
+ },{belts:records.belts,stops,dies,kit:records.kit})
  console.log('PASS',result)
  const obstruction=data.instances.find(e=>e[0]==='B'&&e[1]==='press__2')
  obstruction[4]=[-190,154,952]

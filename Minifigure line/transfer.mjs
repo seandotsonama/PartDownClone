@@ -2,9 +2,11 @@ import result from './discharge.json'
 
 export function readTransfer(T){
  const target=new T.Quaternion()
+ const loads={...result.loads,...result.kit}
  return {
+  kit:result.kit,
   pose(node,key,seconds){
-   const load=result.loads[key]
+   const load=loads[key]
    const t=Math.min(load.poses.length-1,Math.max(0,seconds)*result.fps)
    const i=Math.floor(t),w=t-i
    const a=load.poses[i],b=load.poses[Math.min(i+1,load.poses.length-1)]

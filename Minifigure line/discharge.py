@@ -1,7 +1,7 @@
-import bpy
+import bpy, bmesh
 from mathutils import Vector, Quaternion
 from pathlib import Path
-from math import sin, pi, ceil
+from math import sin, pi, ceil, asin, cos
 import json
 
 root = Path(__file__).parent
@@ -9,23 +9,28 @@ cad = json.loads((root / "scene.json").read_text())
 fps = 120
 scale = 0.01
 poses = {"fps": fps, "loads": {}}
-scene = bpy.context.scene
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete(use_global=False)
-scene.render.fps = fps
-scene.gravity = (0, 0, -9810 * scale)
-scene.frame_end = 721
-bpy.ops.rigidbody.world_add()
-world = scene.rigidbody_world
-world.point_cache.frame_start = 1
-world.point_cache.frame_end = scene.frame_end
-world.substeps_per_frame = 10
-world.solver_iterations = 24
-world.use_split_impulse = True
 
-def solid(key, pts, center, passive):
+def start_world(frames,steps,iterations):
+    scene = bpy.context.scene
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
+    scene.render.fps = fps
+    scene.gravity = (0, 0, -9810 * scale)
+    scene.frame_end = frames
+    bpy.ops.rigidbody.world_add()
+    world = scene.rigidbody_world
+    world.point_cache.frame_start = 1
+    world.point_cache.frame_end = scene.frame_end
+    world.substeps_per_frame = steps
+    world.solver_iterations = iterations
+    world.use_split_impulse = True
+    return scene
+
+scene=start_world(721,10,24)
+
+def solid(key, pts, center, passive, faces=()):
     data = bpy.data.meshes.new(key)
-    data.from_pydata([v*scale for v in pts], [], [])
+    data.from_pydata([v*scale for v in pts], [], faces)
     data.update()
     obj = bpy.data.objects.new(key, data)
     scene.collection.objects.link(obj)
@@ -147,4 +152,133 @@ for tag,sample in poses['loads'].items():
     i=round(sample['release']*fps)
     v=sample["poses"]
     print(tag,sample["contact"],sample["release"],'at edge',v[i][:3],v[i+12][:3],'final',v[-1][:3])
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene=start_world(1365,15,30)
+poses['kit']={}
+def shell(name,pts,faces,center=(0,0,0)):
+    obj=solid(name,pts,Vector(center),True,faces)
+    obj.rigid_body.collision_shape='MESH'
+    obj.rigid_body.collision_margin=.004
+    obj.rigid_body.restitution=.08
+    obj.rigid_body.friction=.44
+    return obj
+for L,key,src,n,loc,*tail in cad['instances']:
+    if (L=='D' and key in ['band__1','ddrum1__1']) or (L=='E' and key.startswith('chute__')):
+        obj=solid(key,vertices(n),Vector(loc),True)
+        obj.rigid_body.friction=.09
+        obj.rigid_body.restitution=.1
+        obj.rigid_body.collision_margin=.0005
+        if key=='ddrum1__1':
+            obj.rigid_body.kinematic=True
+            obj.rigid_body.friction=.55
+            for j in range(140):
+                obj.rotation_quaternion=Quaternion((0,1,0),min(372,335*j/fps)/42)
+                obj.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
+    if L=='E' and key.startswith('forming__'):
+        index=cad['geom'][n][1]
+        shell(key,vertices(n),[index[i:i+3] for i in range(0,len(index),3)],loc)
+def clamp(v):
+    return min(1,max(0,v))
+def pouch_pose(t):
+    run=(t-93.72)*fps
+    if run>=0:
+        data=poses['loads']['E0']['poses']
+        k=int(run)
+        def pose(p):
+            return Vector(p[:3]), Quaternion((p[6],*p[3:6])).normalized()
+        a,q=pose(data[k])
+        b,r=pose(data[k+1])
+        return a.lerp(b,run-k),q.slerp(r,run-k)
+    u=clamp((t-92.44)/1.28)
+    k=u**3*(10-15*u+6*u*u)
+    return Vector((3900+122*k,0,748.5-173.5*k)),Quaternion((0,1,0),-pi/2*k)
+R=687/(2*pi)
+def skin(name,rows):
+    verts=[]
+    faces=[]
+    for i,(z,rx,ry,fold) in enumerate(rows):
+        for j in range(48):
+            a=2*pi*(j/48-.5)
+            x=rx*cos(a)*(1-fold)+(.78 if cos(a)>=0 else -.78)*fold
+            y=ry*sin(a)*(1-fold)+asin(sin(a))/(pi/2)*168.5*fold
+            verts.append(Vector((x,y,z)))
+            if i:
+                l=i*48+j
+                r=i*48+(j+1)%48
+                faces.extend([(l-48,r-48,r),(l-48,r,l)])
+    return shell(name,verts,faces)
+def neck(z):
+    u=clamp((z-900)/225)
+    return (z,R-51*(1-u),151.5+(R-151.5)*u,0)
+skin('neck',[neck(900+370*i/48) for i in [0,29,30,48]]).location.x=3900*scale
+for end in [False,True]:
+    rows=[]
+    for i in (range(42,53) if end else [*range(14),42]):
+        z=303*(i/52-.5)
+        fold=clamp((64-151.5+z)/40) if end else clamp((72-151.5-z)/48)
+        rows.append((z,R-51,151.5,fold))
+    if not end:rows.append((151.5,R-51,151.5,0))
+    obj=skin('top' if end else 'bag',rows)
+    obj.rigid_body.kinematic=True
+    for j in range(scene.frame_end):
+        t=87.64+j/fps
+        pos,rot=pouch_pose(t)
+        if end:pos.z+=1400*clamp((91.68-t)/.65)
+        obj.location=pos*scale
+        obj.rotation_quaternion=rot
+        obj.keyframe_insert(data_path='location',frame=j+1)
+        obj.keyframe_insert(data_path='rotation_quaternion',frame=j+1)
+bodies=[]
+for i,(name,pts,x,y,pivot) in enumerate([
+        ('head',profiles['A'],-108,39,(0,0,22)),
+        ('upper',profiles['B'],1,39,(0,0,28)),
+        ('lower',profiles['C'],103,39,(0,-2,42)),
+        ('base',die('base',630),-53,-47,(0,0,5)),
+        ('hood',die('hood',755),51,-47,(0,-1,25))]):
+    pivot=Vector(pivot)
+    q=Quaternion((0,0,1),pi)
+    bottom=min(v.z for v in pts)
+    entry=Vector((3389+x,y,1845-bottom))
+    hull=bmesh.new()
+    for v in pts:hull.verts.new(v-pivot)
+    bmesh.ops.convex_hull(hull,input=list(hull.verts))
+    corners=[v.co.copy() for v in hull.verts if v.link_faces]
+    obj=solid(name,corners,entry+q@pivot,False)
+    hull.free()
+    obj.rotation_quaternion=q
+    body=obj.rigid_body
+    body.kinematic=True
+    body.mass=[.01,.035,.045,.016,.015][i]
+    body.collision_margin=.0015
+    body.friction=.45
+    body.restitution=.18
+    body.angular_damping=.72
+    body.deactivate_linear_velocity=.12
+    body.deactivate_angular_velocity=.6
+    foot=max(abs(v.x) for v in pts if v.z-bottom<.0003)
+    lo,hi=0,1
+    for _ in range(40):
+        u=(lo+hi)/2
+        if 72*u**3*(10-15*u+6*u*u)<foot:lo=u
+        else:hi=u
+    release=int((3545+(foot if name=='head' else 0)-entry.x)*fps/335)
+    for j in range(release+1):
+        obj.location=(entry+Vector((335*j/fps,0,0))+q@pivot)*scale
+        obj.keyframe_insert(data_path='location',frame=j+1)
+    body.keyframe_insert(data_path='kinematic',frame=release+1)
+    body.kinematic=False
+    body.keyframe_insert(data_path='kinematic',frame=release+2)
+    sample={'gate':.33+.23*u,'pad':-bottom,'radius':max(v.length for v in pts),'release':release/fps,'poses':[]}
+    poses['kit']['K01.'+name]=sample
+    bodies.append((obj,pivot,sample))
+for frame in range(1,scene.frame_end+1):
+    scene.frame_set(frame)
+    dg=bpy.context.evaluated_depsgraph_get()
+    for obj,pivot,sample in bodies:
+        mat=obj.evaluated_get(dg).matrix_world
+        q=mat.to_quaternion()
+        p=mat.translation/scale-q@pivot
+        sample['poses'].append([round(x,6) for x in [*p,q.x,q.y,q.z,q.w]])
+
 (root/'discharge.json').write_text(json.dumps(poses,separators=(',',':')))

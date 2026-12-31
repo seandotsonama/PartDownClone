@@ -15,8 +15,8 @@ const samples=kit.map((k,i)=>{
    pos(make(tray,'tray.'+i+'.'+j+'.'+a),radius*Math.cos(t),radius*Math.sin(t),(j?2039.5:2001)+(i===1?16.86:0),0,0,t+(i===1?H:0))
   }
  }
- let obj=make(D,'K01.'+k)
- return {tray,obj}
+ const obj=make(D,'K01.'+k),track=transport.kit[obj.name]
+ return {tray,obj,track}
 })
 const separators=ns(21,i=>{
  let o=i?dd.divider.clone():dd.divider
@@ -96,6 +96,8 @@ const filmSide=(parent,material,rows)=>{
  return m
 }
 const sleeve=filmSide(E,wrap,48),pouch=filmSide(bag,skin,52)
+sleeve.name='forming film'
+pouch.name='pouch film'
 const crimp=(g,z)=>{
  const bars=group(g,'weld')
  pos(bars,0,0,z)
@@ -125,8 +127,6 @@ function profile(m,rows,lower,upper,materialCoordinate,shape){
 }
 pos(sleeve,3900,0,0)
 pos(nextBottom,3900,0,907)
-const partsVector=V(),tilting=new T.Quaternion()
-
 return (t,state,f,u,pulse)=>{
  let p=0
  for(let i=0;i<4;i++)p+=750*f(71.0+i*1.8,71.8+i*1.8)
@@ -152,9 +152,8 @@ return (t,state,f,u,pulse)=>{
  ee.knife.position.x=122*shut+18*pulse(91.85,92.1,92.13,92.27)
  const bottomZ=900+180-tail-draw
  const sealFactor=(delta,extent)=>clamp((extent-Math.abs(delta))/(extent-24))
- const bodyForm=f(90.38,91.65)
- const neckRadius=R-50*f(85.38,86.96)-bodyForm
- const waist=R+36*f(85.38,86.96)+(151.5-R-36)*bodyForm
+ const neckRadius=R-51*f(85.38,86.96)
+ const waist=R+(151.5-R)*f(85.38,86.96)
  const pinch=Math.max(72,132-draw/4)
  profile(sleeve,48,1080-tail,1270,dateline-900,z=>{
   const neck=clamp((z-900)/225)
@@ -199,42 +198,25 @@ return (t,state,f,u,pulse)=>{
   lowerGap:Math.abs(sleeve.geometry.attributes.position.getX(48*49+24))*2,foot:bag.visible&&foot.visible||nextBottom.visible,lip:bag.visible&&lip.visible}
 
  for(let i=0;i<5;i++){
-  let {obj,tray}=samples[i],a=70+i*1.8
+  const {obj,tray,track}=samples[i],a=70+i*1.8
   tray.rotation.z=t*(.18+i*.018)
-  const [ox,oy]=locations[i],pad=i===1?18:0
+  const [ox,oy]=locations[i],release=a+track.gate
   const opening=pulse(a+.33,a+.56,a+.83,a+.99)
   for(let j=0;j<2;j++)dd['door'+i+j].position.x=(2*j-1)*72*opening
-  const down=u(a+.56,a+.56+Math.sqrt(389/9810))
-  const bounce=u(a+.56+Math.sqrt(389/9810),a+.56+Math.sqrt(389/9810)+.045)
-  let x=p>750*i?p+ox:750*i+ox
-  let y=-226+(oy+226)*f(a,a+.33),z=2039.5+pad-194.5*down*down+4905*.045**2*bounce*(1-bounce)
-  let owner='gate '+(i+1)
-  if(t>=a+.56)owner='chute '+(i+1)
-  if(t>=70.86+i*1.8){count++;owner='pocket'}
-  const b=87.64+(3545-3389-ox)/335
-  const entry=b+355/600
-  const travelX=Math.min(3900,3545+600*(t-b))
-  const dz=[17,15,-97,-12,-95][i]
-  const falling=u(entry,entry+Math.sqrt((1735+pad-748.5-dz)/4905))
-  if(t>=b){
-   const dx=0,dy=i===0?-47:oy
-   const foot=[21,55,30,37,28][i]
-   const ramp=clamp((travelX-3575-foot)*Math.tan(24*pi/180)/110)
-   x=travelX
-   y=oy+(dy-oy)*f(b+.05,b+.38)
-   z=1845+pad-110*ramp+(748.5+dz-1735-pad)*falling**2
-   owner=falling===1?'pouch':falling>0?'tube':'fill chute'
-   if(falling===1){
-    partsVector.set(dx,dy,dz).applyQuaternion(bag.quaternion).add(bag.position)
-    x=partsVector.x;y=partsVector.y;z=partsVector.z
-   }
+  const hit=release+Math.sqrt(389/9810)
+  let owner
+  if(t<87.64){
+   const dt=Math.max(0,Math.min(t,hit)-release),bounce=u(hit,hit+.045)
+   const z=2039.5+track.pad-4905*dt*dt+4905*.045**2*bounce*(1-bounce)
+   pos(obj,Math.max(p,750*i)+ox,-226+(oy+226)*f(a,a+.33),z,0,0,pi)
+   owner=t<release?'gate '+(i+1):t<hit+.045?'chute '+(i+1):'pocket'
+  }else{
+   const run=t-87.64
+   transport.pose(obj,obj.name,run)
+   owner=run<track.release?'pocket':obj.position.z>1714?'fill chute':obj.position.z+track.radius>900?'tube':'pouch'
   }
-  pos(obj,x,y,z,0,0,pi)
-  if(falling===1){
-   tilting.setFromAxisAngle(V(0,0,1),pi)
-   obj.quaternion.copy(bag.quaternion).multiply(tilting)
-  }
-  if(obj.visible)items.push([obj.name,owner,x,y,z])
+  if(t>=70.86+i*1.8)count++
+  if(obj.visible)items.push([obj.name,owner,...obj.position.toArray()])
  }
 
  let follow=f(87.56,88.65),descend=f(88.53,89.61)

@@ -20,7 +20,7 @@ export function clearance(T,data,node,root){
     mid.addScaledVector(axes[k],(lo[k]+hi[k])/2)
     half.push((hi[k]-lo[k])/2)
    }
-   shape.set(n,{mid,half,vertices:local.map(v=>v.sub(mid)),axes,inside:src.startsWith('sleeve')?inside:0})
+   shape.set(n,{mid,half,vertices:local.map(v=>v.sub(mid)),indices:data.geom[n][1],axes,inside:src.startsWith('sleeve')?inside:0})
   }
   let s=shape.get(n)
   return {id,src,o,s,local:s.mid.clone().add(V(...xyz)).add(o.children[0].position),axes:[V(),V(),V()],point:V(),extent:V(),q:new T.Quaternion()}
@@ -87,6 +87,21 @@ export function clearance(T,data,node,root){
  }
  const rad=(b,n)=>Math.abs(b.axes[0].dot(n))*b.s.half[0]+Math.abs(b.axes[1].dot(n))*b.s.half[1]+Math.abs(b.axes[2].dot(n))*b.s.half[2]
  const overlapLimit=1, resolution=.38
+ function throughBore(tube,part,limit){
+  const h=tube.s.half[2],delta=part.point.clone().sub(tube.point)
+  const mesh=part.s.vertices.map(v=>v.clone().applyQuaternion(part.q).add(delta))
+  const inside=v=>v.x*v.x+v.y*v.y<=limit
+  if(mesh.some(v=>Math.abs(v.z)<=h&&!inside(v)))return false
+  const ids=part.s.indices
+  for(let i=0;i<ids.length;i++){
+   const a=mesh[ids[i]],b=mesh[ids[i%3===2?i-2:i+1]]
+   if(inside(a)&&inside(b))continue
+   for(const z of [-h,h]){
+    if((a.z-z)*(b.z-z)<0&&!inside(localDir.lerpVectors(a,b,(z-a.z)/(b.z-a.z))))return false
+   }
+  }
+  return true
+ }
  function overlap(a,b){
   const margin=a.src==='silicone'&&b.src==='corner_ink'?resolution:overlapLimit
   dif.subVectors(b.point,a.point)
@@ -99,8 +114,10 @@ export function clearance(T,data,node,root){
     localDir.copy(v).applyQuaternion(r.q)
     return (localDir.x-dx)**2+(localDir.y-dy)**2<limit
    }))return 0
+   if(r.s.indices&&throughBore(p,r,limit))return 0
   }
   let min=Infinity
+  const closest=V()
   const project=n=>{
    let c=dif.dot(n)
    let r=rad(a,n)+rad(b,n)-Math.abs(c)
@@ -108,7 +125,8 @@ export function clearance(T,data,node,root){
    const w=c<0?cross.copy(n).negate():n
    let ab=support(a,w)
    let anti=V().copy(w).negate()
-   min=Math.min(min,ab+support(b,anti)-Math.abs(c))
+   const d=ab+support(b,anti)-Math.abs(c)
+   if(d<min){min=d;closest.copy(w)}
    return min>margin
   }
   for(let n of a.axes)if(!project(n))return 0
@@ -126,6 +144,15 @@ export function clearance(T,data,node,root){
   if((a.src==='head_blank'&&b.id==='band__1')||(b.src==='head_blank'&&a.id==='band__1')){
    for(let i=1;i<90;i++)if(!project(center.set(0,-Math.sin(i*Math.PI/180),Math.cos(i*Math.PI/180))))return 0
   }
+  if(a.item&&b.item&&a.item!==b.item){
+   for(let step=.5;step>.0001;step/=2){
+    const n=closest.clone(),x=V().crossVectors(n,Math.abs(n.z)<.8?V(0,0,1):V(1,0,0)).normalize(),y=V().crossVectors(n,x)
+    for(let i=0;i<12;i++){
+     const angle=i*Math.PI/6
+     if(!project(center.copy(n).addScaledVector(x,step*Math.cos(angle)).addScaledVector(y,step*Math.sin(angle)).normalize()))return 0
+    }
+   }
+  }
   return min
  }
  let Cell
@@ -137,6 +164,7 @@ export function clearance(T,data,node,root){
   scene[cell].forEach((b,i)=>{
    b.index=i
    b.part=i<inventory.length
+   b.item=b.o.name.match(/^K01\.\w+/)?.[0]
    b.tool=!b.part&&(tools[cell].test(b.id)||/^(cleat|[abcde]drum|inc[01]|roll|guide[012]__)/.test(b.id))
    b.radius=/^([abcde]drum|inc[01]|roll|guide[012]__)/.test(b.id)?Math.hypot(b.s.half[0],b.s.half[1]):Math.hypot(...b.s.half)
    b.width=2*Math.min(...b.s.half)
@@ -147,7 +175,7 @@ export function clearance(T,data,node,root){
  const first=middle(),second=middle(),relative=new T.Quaternion()
  function between(b,u,out){
   if(!b.travel)return b
-  out.s=b.s;out.src=b.src;out.id=b.id
+  out.s=b.s;out.src=b.src;out.id=b.id;out.item=b.item
   out.point.lerpVectors(b.prev.point,b.point,u)
   out.q.slerpQuaternions(b.prev.q,b.q,u)
   orient(out)

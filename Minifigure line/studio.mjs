@@ -73,24 +73,32 @@ const ink='#172735',yellow='#ffb91c',aqua='#00a993',brown='#924525'
 function head(parent,id,paint=true){
  let o=copy(parent,'head',id)
  let eyes=group(o,'eyes'),smile=group(o,'smile')
- for(let s of [-1,1]){
-  dot(eyes,ink,7*s,-19.68,24,2.25)
-  dot(eyes,'#fffcef',7*s-.5,-21.26,24.73,.65)
-  dot(smile,'#f48b27',s*11,-17.9,17,1.84)
+ function decal(parent,color,geometry,x,z,r=21.04){
+  const p=geometry.attributes.position
+  for(let i=0;i<p.count;i++){
+   const u=x+p.getX(i),v=z+p.getY(i)
+   p.setXYZ(i,u,-Math.sqrt(r*r-u*u),v+(geometry.type==='PlaneGeometry'?4.6*(u/8)**2:0))
+  }
+  geometry.computeVertexNormals()
+  mesh(parent,geometry,color)
  }
- let arc=Array.from({length:11},(_,j)=>{let x=j*1.6-8;return [x,-Math.sqrt(445-x*x),13+4.6*(x/8)**2]})
- tube(smile,ink,arc,1.02,18)
+ for(let s of [-1,1]){
+  decal(eyes,ink,new T.RingGeometry(0,2.25,24,4),7*s,24)
+  decal(eyes,'#fffcef',new T.CircleGeometry(.65,16),7*s-.5,24.73,21.09)
+  decal(smile,'#f48b27',new T.RingGeometry(0,1.84,24,4),11*s,17)
+ }
+ decal(smile,ink,new T.PlaneGeometry(16,2,24,1),0,13)
  eyes.visible=smile.visible=paint;o.eyes=eyes;o.smile=smile
  return o
 }
 function torso(parent,id,paint=true){
  let o=copy(parent,'torso',id),mark=group(o,'print')
- box(mark,brown,0,-17.23,8,58,.55,6)
- box(mark,'#4d3127',0,-17.5,29,61,.6,10,0,-.68)
- box(mark,'#bb6336',0,-17.87,29,61,.46,6.3,0,-.68)
- box(mark,yellow,0,-17.85,8,10,1.35,8)
- box(mark,brown,0,-18.58,8,6,.3,4)
- for(let s of [-1,1])box(o,yellow,5*s,-17.23,51,13,.55,5,0,-s*.57)
+ box(mark,brown,0,-17.02,8,56,.04,6)
+ box(mark,'#4d3127',0,-17.06,29,52,.04,10,0,-.68)
+ box(mark,'#bb6336',0,-17.10,29,52,.04,6.3,0,-.68)
+ box(mark,yellow,0,-17.06,8,10,.04,8)
+ box(mark,brown,0,-17.10,8,6,.04,4)
+ for(let s of [-1,1])box(o,yellow,5*s,-17.02,51,13,.04,5,0,-s*.57)
  box(o,ink,0,-10,65,8,1.2,8)
  mark.visible=paint;o.print=mark
  return o
