@@ -1,6 +1,6 @@
 ---
 name: partdown-animation
-description: Turn a description, drawing, quote, process sequence or existing Partdown design into editable Partdown 2 CAD, an interactive offline 3D animation and MP4 video. Use when Partdown, PartUp or this CAD-to-animation workflow is requested, including revisions and source packaging.
+description: Turn a description, drawing, quote, process sequence or existing Partdown design into editable Partdown 2 CAD, an interactive offline 3D animation and MP4 video with mandatory physics and clearance checks. Use when Partdown, PartUp or this CAD-to-animation workflow is requested, including revisions and source packaging.
 ---
 
 # Partdown animation
@@ -9,7 +9,7 @@ Use this document as a skill or give it to a coding model as a system prompt. It
 
 ## Start a job
 
-> Build the following as an editable Partdown 2 project. Turn the real CAD into an interactive, offline 3D animation and film the same cycle. Include the exact build prompt, editable parts and assemblies, STEP, viewer, video, source and verified rebuild instructions. Ask about missing decisions that affect what the machine does. Label the remaining assumptions and proceed.
+> Build the following as an editable Partdown 2 project. Turn the real CAD into an interactive, offline 3D animation and film the same cycle. Include the exact build prompt, editable parts and assemblies, STEP, viewer, video, source and verified rebuild instructions. Ask about missing decisions that affect what the machine does. Label the remaining assumptions and proceed. Run the mandatory physics checks on the full cycle before delivery.
 >
 > **Brief** — Replace this sentence with a description or attach a specification.
 
@@ -22,13 +22,14 @@ Use the [longer copyable prompt](references/Partdown-prompt.md) for a new sessio
 | `Build prompt.md` | The resolved brief, dimensions, evidence, sequence, assumptions, deliverables and acceptance checks. |
 | `.part` | One reusable custom design. Parameters drive sketches, solid features, mounting frames, finish and contact datums. |
 | `.asm` | Instances, coordinate frames, constraints, limits, start positions and named configurations. |
-| PartUp | Checks the Partdown source and exports exact CAD as STEP. The examples target Partdown 2 and were tested with PartUp 0.2.19. |
+| PartUp | Checks the Partdown source and exports exact CAD as STEP. The examples target Partdown 2 and use PartUp 0.2.23 for automatic assembly loading. |
 | STEP and meshes | STEP stores a geometric snapshot. A tessellator such as FreeCAD converts its surfaces to triangles for a viewer. Keep the Partdown source alongside it. |
-| Project motion code | Sequence, travel profiles, part ownership, robot calculations, interlocks, effects, timing and camera cuts. |
+| `motion.json` | Timed pose names, stage labels, required contacts, clearance checks, cameras and film cuts for the shared assembly viewer. |
+| Custom `scene.mjs` | Optional process logic such as part ownership, robot calculations, interlocks and effects. |
 | Three.js and a browser | Interactive 3D rendering, camera controls, timeline and frame capture. |
 | FFmpeg | Encodes captured frames into an MP4. |
 
-The important distinction is **position versus time**. The swing clamp has a raised pose and a seated pose. The motion program sets the order, travel time, hold time and return.
+The important distinction is **position versus time**. The swing clamp has a raised pose and a seated pose. The timeline sets the order, travel time, hold time and return.
 
 ## Resolve the engineering brief
 
@@ -114,17 +115,14 @@ Check the range separately. `partup check arm-motion.asm --set lift=19` should f
 1. Build and verify every affected part and assembly. Read the errors, fix the design and rebuild. Inspect values from `partup info` or the JSON build report. Check scale, bounds, part counts, orientation and representative dimensions against the brief.
 2. Tessellate the actual STEP solids. Track the source filename, instance ID, local origin, coordinate axes, mesh, material, joint limits and contact points. Preserve exact measurements separately from mesh bounds. The [STEP export](https://pzfreo.github.io/partup/partdown-2/export/) does not carry the live mechanism. Export the placement and pose data separately or read the specific source constructs the project uses.
 3. Choose one transform convention. With local meshes, compose parent frame, parent mount, joint transform and inverse child mount, including offsets and any alignment flip. With posed assembly meshes, apply the change from the exported pose. Never apply a baked placement twice. Compare a moved frame against an independently built endpoint.
-4. Derive playback and film frames from the same time. Read the clamp's three named poses. Swing while raised, lower after alignment, dwell, lift fully and swing back. The example below interpolates between consecutive poses, each given as `[angleDegrees, liftMillimeters]`. Use a fresh time calculation for every seek.
+4. Use the shared [assembly loader](scripts/assembly.py) for a single assembly of parts with fixed, revolute, prismatic or cylindrical joints. PartUp 0.2.23 supplies the assembly contract, indexed component IDs and placements. The builder measures the local attachment frames through PartUp and meshes each design in its own coordinates. A joint connects its parent and child by name. Never identify parts by volume or STEP order.
+5. Put the timing in [motion.json](assets/clamp/motion.json) alongside `Partdown/`. Each entry in `timeline` gives seconds, a pose name and an optional stage label. Repeating a pose creates a hold. The shared viewer interpolates joint coordinates from absolute time and renders the same motion for the film. The following excerpt shows the timing only. Include the [required physics settings](references/run.md#required-checks-for-automatic-assemblies) with every motion file.
 
-```js
-function interpolatePose(t, start, finish, from, to) {
-  const u = Math.max(0, Math.min(1, (t - start) / (finish - start)))
-  const k = u ** 3 * (10 - 15 * u + 6 * u * u)
-  return from.map((x, i) => x + (to[i] - x) * k)
-}
+```json
+{"timeline": [[0, "open", "Open"], [0.65, "open", "Swing over"], [2.65, "aligned"], [2.9, "aligned", "Lower"], [3.9, "seated", "Clamp"]]}
 ```
 
-Over the swing interval from 0.65 to 2.65 seconds, `interpolatePose(1.65, 0.65, 2.65, [90, 18], [0, 18])` gives 45° and 18 mm. For a mesh exported open, subtract the open coordinates before applying the movement. The [complete implementation](assets/clamp/scene.mjs) applies the same rotation to the arm, spindle, shoe and pad. Its pose reader is specific to the supplied clamp. For other assemblies export structured values or implement the matching parser.
+At 1.65 s the arm is at 45° with 18 mm lift. The full clamp timeline holds, lifts clear and swings back. Edit the assembly for new poses or dimensions. Use [the build guide](references/run.md) for the loader's supported syntax and test command. Reserve `scene.mjs` for projects that need additional logic. Its presence selects the custom path.
 
 ## Scale from a part to a workcell
 
@@ -136,11 +134,23 @@ The [welding example](references/workcells.md) links the [floor-pan assembly](as
 - **Library equipment.** Respect requested models and exclusions. Check supplied and approved components, then suitable permitted external assets such as [ROS-Industrial](https://github.com/ros-industrial), [NVIDIA SimReady](https://huggingface.co/datasets/nvidia/simready-assets) and [FabKit](https://fabkit.dev/library). Verify version, scale, mounting, moving links and license before use. Keep a source and adaptation record. Explain any approximations. Use original parametric geometry for bespoke items.
 - **Robot and transport.** Start above the real pickup with the tool aligned unless the process specifies otherwise. Maintain rigid link dimensions, joint limits, continuous wrist motion, supported loads and physical approach paths. Check alternate base and approach positions before concluding that reach fails. Each roller turns around its own fixed longitudinal axis. Confirm tangential speed and direction at product contact.
 
+## Mandatory physics and pass-through checks
+
+Apply these checks to every new animation and revision, including one-off renderers and work built from this Markdown alone. Define the physical tests in the project prompt. Run them on the actual playback state **before accepting a viewer or recording a final film**. The [starter](references/run.md) calls [the shared checker](scripts/physics.mjs). For other pipelines implement equivalent executable checks. A camera-only inspection must prove the part stays fixed. Identify which process checks do not apply and why.
+
+1. **Check the entire motion.** Use world-space geometry at full scale. Check all moving links, tools, carried solids and loose parts against each other, adjacent stock, tracks, fixtures, guards, conveyors, guides, chutes, bins and contents. Include pickup, withdrawal, return, dwell, overlaps in station timing, camera cuts and loop boundaries. Keep cutaway geometry in the physical check. Sample at least 60 times per simulated second and immediately before, at and after each event. Bound relative travel including angular sweep against the smallest relevant feature. Subdivide fast or close moves or use continuous collision detection. Check between samples for tunneling. Reuse validated spatial results for speed-only edits when geometry, relative paths and interactions are unchanged. Recheck timing, speeds and contacts.
+2. **Resolve every candidate.** Use conservative bounds to find possible intersections. Resolve close cases with the actual surfaces, tighter geometry or measured fits. Record each allowed contact by pair, surface, time or process state, direction and justified tolerance. Check required contact as well as excess penetration. Verify insertion axes, available depth, held positions and full tool retraction before the next move. Hiding an object, relaxing tolerance or ignoring a whole component cannot resolve a failed check.
+3. **Account for every part.** Verify spacing and queue order from the feeder onward. Follow each ID through every pickup, operation and release. Measure engagement before lift, preserve the grasp through the move, and establish receiving support before letting go unless a free drop is intended. Check the full carried envelope, actual visibility, orientation, counts and rigid continuity. A shared tool never merges IDs. Record participants and time at each real join. Preserve completed operations such as impressions, welds and seals as tools retract and stock advances. Check fill clearance, closure and separation wherever material is cut or sealed.
+4. **Prove the forces and contacts used in the motion.** Check belt support, roller axes and tangential direction, speed and timing. Measure guide or cam contact before deflection. At loss of support preserve pose and velocity. Use physical time, gravity and collision response against actual obstacles, rims, floors and other parts through impact and settling. Validate the complete trajectory, including any cached motion. Record assumptions about friction, rebound and simplified geometry. Keep camera timing separate from physics.
+5. **Prove the tests work.** Compare forward playback with pause, reverse seek, direct seek and reset at the same events, including transforms, ownership, visibility, joins, counts and persistent changes. Inject reversible failures for each applicable risk, including an intersecting path, missing part, missed contact, impossible fall and undone process change. Require each to fail for the intended reason. Restore the valid scene and rerun.
+
+Stop final delivery on missing checks, unresolved interference, unsupported movement or failed tests. Correct the motion or geometry and retest. If blocked, label the work unverified and report the part IDs, time, measured error, assumed tolerances and remaining checks. Include the executable checks, reproduction commands and measured results with the source. Sampled checks cannot certify continuous clearance or machine safety.
+
 ## Deliver the viewer and film
 
 Build a self-contained offline HTML file with embedded meshes, motion code, licenses and source access. Include play, pause, reset, seek, speed, orbit, zoom, camera presets, phase and useful live measurements or counts. Fit the full machine and show close-ups of gripping, contact, joining or release. Keep labels readable on desktop and phone.
 
-Render explicit simulation times into a fixed-size canvas. Use a full-cycle timeline and a separate shot list for highlights. Start with context, cut to the defining operation and show the result. For long cycles compress repetitive or idle time in the edit. Preserve the true timeline in the viewer and label speed changes. Render start, middle and end frames of every shot for inspection before encoding. For numbered PNG frames, this command produces a shareable video.
+Render explicit simulation times into a fixed-size canvas. Use a full-cycle timeline and a separate shot list for highlights. Start with context, cut to the defining operation and show the result. For long cycles compress repetitive or idle time in the edit. Preserve the true timeline in the viewer and label speed changes. Render start, middle and end frames of every shot for inspection before encoding. Review the frames around each transfer, impact and cut at reduced speed in the viewer and decoded film. For numbered PNG frames, this command produces a shareable video.
 
 ```sh
 ffmpeg -framerate 30 -i frames/%06d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart highlights.mp4
@@ -153,6 +163,6 @@ Default to 1920 × 1080 at 30 fps unless the user specifies another target. For 
 
 - Build each handoff in an empty directory. Include only files approved for that project. Check embedded CAD, comments, film metadata, examples, links and credits as well as the filenames. Preserve license notices. Leave unrelated jobs, quoted material and local paths out of reusable examples.
 
-- Check endpoint alignment, intermediate clearance, travel, velocities, part counts and ownership before, at and after every critical handoff. Recheck a representative dimension change and verify that the intended target follows. Report sample rate, contacts allowed and any unverified motion. A visual concept cannot certify machine safety, process quality or throughput.
+- Confirm the mandatory physics checks passed. Report the sample rate, travel bound, accepted contacts, fault tests and limits of coverage. Recheck a representative dimension change and verify that the intended target follows.
 - Open the shipped viewer offline. Exercise playback, camera changes, backward seek and reset. Decode the final MP4 and inspect actual first, contact and last frames. Rebuild a clean copy using documented dependencies. Save all edits in source before repacking.
 - Deliver the project-specific prompt, editable Partdown files, STEP, viewer, MP4s and a source archive containing code, timings, credits, permitted assets and exact rebuild commands. Link the outputs. State assumptions, checks, limitations and which geometry came from Partdown or external sources. If execution tools are unavailable, provide runnable sources and state precisely which artifacts or checks remain outstanding.

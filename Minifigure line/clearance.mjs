@@ -35,6 +35,13 @@ export function clearance(T,data,node,root){
     for(let a of walls)list.D.push({...a,o,point:V(),extent:V(),axes:[V(),V(),V()],q:new T.Quaternion()})
    }
   }
+  for(const o of root[cell].children){
+   if(!o.name||o.geometry?.type!=='BoxGeometry')continue
+   const half=o.scale.toArray().map(v=>v/2)
+   const vertices=Array.from({length:8},(_,i)=>V(...half.map((v,k)=>i&(1<<k)?v:-v)))
+   const s={half,vertices,axes:[V(1,0,0),V(0,1,0),V(0,0,1)]}
+   list[cell].push({id:o.name,src:'box',o,s,local:V(),axes:[V(),V(),V()],point:V(),extent:V(),q:new T.Quaternion()})
+  }
   units[cell]=[]
   root[cell].traverse(o=>{
    if(!o.userData.cad)return
@@ -57,6 +64,9 @@ export function clearance(T,data,node,root){
    b.point.applyQuaternion(owner.quaternion).add(owner.position)
    b.q.premultiply(owner.quaternion)
   }
+  orient(b)
+ }
+ function orient(b){
   b.extent.set(0,0,0)
   for(let k=0;k<3;k++){
    let a=b.axes[k].copy(b.s.axes[k]).applyQuaternion(b.q),h=b.s.half[k]
@@ -68,6 +78,15 @@ export function clearance(T,data,node,root){
  function overlap(a,b){
   dif.subVectors(b.point,a.point)
   if(Math.abs(dif.x)>a.extent.x+b.extent.x-margin||Math.abs(dif.y)>a.extent.y+b.extent.y-margin||Math.abs(dif.z)>a.extent.z+b.extent.z-margin)return 0
+  for(const [p,r] of [[a,b],[b,a]]){
+   if(!p.s.inside||Math.abs(p.axes[2].z)<.999999)continue
+   const dx=p.point.x-r.point.x,dy=p.point.y-r.point.y,limit=(p.s.inside+margin)**2
+   if((Math.abs(dx)+r.extent.x)**2+(Math.abs(dy)+r.extent.y)**2<limit)return 0
+   if(r.s.vertices.every(v=>{
+    localDir.copy(v).applyQuaternion(r.q)
+    return (localDir.x-dx)**2+(localDir.y-dy)**2<limit
+   }))return 0
+  }
   let min=Infinity
   const project=n=>{
    let c=dif.dot(n)
@@ -90,47 +109,103 @@ export function clearance(T,data,node,root){
    let n=p.axes[2];radial.copy(dif).addScaledVector(n,-dif.dot(n))
    let length=radial.length()
    if(length>.0001&&!project(radial.normalize()))return 0
-   if(p.s.inside>0){
-    let dx=p.point.x-r.point.x,dy=p.point.y-r.point.y
-    if(Math.abs(p.axes[2].z)>.999){
-     if(Math.hypot(Math.abs(dx)+r.extent.x,Math.abs(dy)+r.extent.y)<p.s.inside+margin)return 0
-     if(r.s.vertices.every(v=>{
-      localDir.copy(v).applyQuaternion(r.q)
-      return Math.hypot(localDir.x-dx,localDir.y-dy)<p.s.inside+margin
-     }))return 0
-    }
-   }
+  }
+  if((a.src==='head_blank'&&b.id==='band__1')||(b.src==='head_blank'&&a.id==='band__1')){
+   for(let i=1;i<90;i++)if(!project(center.set(0,-Math.sin(i*Math.PI/180),Math.cos(i*Math.PI/180))))return 0
   }
   return min
  }
  let Cell
- return (cell,active,obstacles)=>{
+ const tools={A:/^(pick|spindle|quill|extension|cross|ap[12])/,B:/^(blankbar|holder|saddle|cross|bp|bnest|bgrip|hold|swing|jaw|wrist|wguide|shoulder|lift|runner|turn|grip)/,C:/^(clamp|piston|nest|hiprest|pickup|hold|follower)/,D:/^(door|seal|knife|seamer|divider)/}
+ const scene={}
+ for(const cell of 'ABCD'){
+  const inventory=units[cell].flatMap(u=>u.bodies)
+  scene[cell]=[...inventory,...list[cell]]
+  scene[cell].forEach((b,i)=>{
+   b.index=i
+   b.part=i<inventory.length
+   b.tool=!b.part&&(tools[cell].test(b.id)||/^(cleat|[abcde]drum|inc[01]|roll|guide[012]__)/.test(b.id))
+   b.radius=/^([abcde]drum|inc[01]|roll|guide[012]__)/.test(b.id)?Math.hypot(b.s.half[0],b.s.half[1]):Math.hypot(...b.s.half)
+   b.width=2*Math.min(...b.s.half)
+   b.prev={point:V(),extent:V(),q:new T.Quaternion()}
+  })
+ }
+ const middle=()=>({point:V(),extent:V(),q:new T.Quaternion(),axes:[V(),V(),V()]})
+ const first=middle(),second=middle(),relative=new T.Quaternion()
+ function between(b,u,out){
+  if(!b.travel)return b
+  out.s=b.s;out.src=b.src;out.id=b.id
+  out.point.lerpVectors(b.prev.point,b.point,u)
+  out.q.slerpQuaternions(b.prev.q,b.q,u)
+  orient(out)
+  return out
+ }
+ function swept(a,b){
+  let depth=overlap(a,b)
+  if(!a.history||!b.history||a.travel+b.travel<margin)return depth
+  const before=dif.subVectors(b.prev.point,a.prev.point).applyQuaternion(q.copy(a.prev.q).invert())
+  const after=localDir.subVectors(b.point,a.point).applyQuaternion(q.copy(a.q).invert())
+  const turn=q.copy(a.prev.q).invert().multiply(b.prev.q).angleTo(relative.copy(a.q).invert().multiply(b.q))
+  if(turn<1e-7&&before.distanceToSquared(after)<1e-12)return depth
+  const steps=Math.ceil((a.travel+b.travel)/Math.max(margin,Math.min(4,(a.width+b.width)/3)))
+  for(let i=1;i<steps;i++){
+   depth=Math.max(depth,overlap(between(a,i/steps,first),between(b,i/steps,second)))
+  }
+  return depth
+ }
+ return (cell,active,obstacles,continuous)=>{
   Cell=cell
-  let worst={}
-  const all=units[cell].filter(u=>u.o.visible)
-  const hardware=list[cell].filter(e=>e.o.visible||!e.id.startsWith('divider__'))
-  for(let item of hardware)place(item)
-  for(let u of all)for(let b of u.bodies)place(b)
-  function check(a,b,tag){
-   const hit=overlap(a,b)
-   if(hit<=margin)return
-   let k=a.o.name+'/'+a.id+' vs '+tag+b.id
-   worst[k]=Math.max(hit,worst[k]||0)
-  }
-  if(obstacles){
-   for(let a of hardware)if(active.test(a.id))for(let b of hardware){
-    if(a.o!==b.o&&obstacles.test(b.id))check(a,b,'')
+  const worst={},moving=[]
+  for(const b of scene[cell]){
+   if(!b.o.visible&&(b.part||b.id.startsWith('divider__')||b.id.startsWith('cleat'))){b.placed=false;continue}
+   b.history=continuous&&b.placed
+   if(b.history){
+    b.prev.point.copy(b.point);b.prev.q.copy(b.q);b.prev.extent.copy(b.extent)
    }
-   return worst
+   place(b)
+   b.placed=continuous
+   const angle=b.history&&!b.q.equals(b.prev.q)?b.q.angleTo(b.prev.q):0
+   b.travel=b.history?b.point.distanceTo(b.prev.point)+b.radius*angle:0
+   if(!Number.isFinite(b.travel)||b.travel>110)throw Error('Discontinuous motion '+b.o.name+'/'+b.id+' '+b.travel+' mm')
+   const pad=b.radius*(1-Math.cos(angle/2))
+   b.left=b.point.x-b.extent.x;b.right=b.point.x+b.extent.x
+   b.front=b.point.y-b.extent.y;b.back=b.point.y+b.extent.y
+   b.low=b.point.z-b.extent.z;b.high=b.point.z+b.extent.z
+   if(b.travel){
+    const p=b.prev.point,e=b.prev.extent
+    b.left=Math.min(b.left,p.x-e.x)-pad;b.right=Math.max(b.right,p.x+e.x)+pad
+    b.front=Math.min(b.front,p.y-e.y)-pad;b.back=Math.max(b.back,p.y+e.y)+pad
+    b.low=Math.min(b.low,p.z-e.z)-pad;b.high=Math.max(b.high,p.z+e.z)+pad
+   }
+   moving.push(b)
   }
-  for(let i=0;i<all.length;i++){
-   const unit=all[i]
-   if(!active.test(unit.o.name))continue
-   for(let b of unit.bodies){
-    for(let h of hardware)check(b,h,'')
-    for(let j=0;j<all.length;j++){
-     if(j===i||(j<i&&active.test(all[j].o.name)))continue
-     for(let e of all[j].bodies)check(b,e,e.o.name+'/')
+  moving.sort((a,b)=>a.left-b.left)
+  for(let i=0;i<moving.length;i++){
+   const x=moving[i]
+   for(let j=i+1;j<moving.length;j++){
+    const y=moving[j]
+    if(y.left>=x.right-margin)break
+    if(x.o===y.o||x.front>=y.back-margin||x.back<=y.front+margin||x.low>=y.high-margin||x.high<=y.low+margin)continue
+    if(x.history&&y.history&&!x.travel&&!y.travel)continue
+    let a=x.index<y.index?x:y,b=a===x?y:x
+    if(continuous){
+     if(!a.part&&!a.tool&&!b.tool)continue
+     if(!a.part&&!a.tool)[a,b]=[b,a]
+    }else if(obstacles){
+     if(a.part)continue
+     if(!active.test(a.id)||!obstacles.test(b.id))[a,b]=[b,a]
+     if(!active.test(a.id)||!obstacles.test(b.id))continue
+    }else{
+     if(!a.part)continue
+     if(!active.test(a.o.name)){
+      if(!b.part||!active.test(b.o.name))continue
+      ;[a,b]=[b,a]
+     }
+    }
+    const depth=swept(a,b)
+    if(depth>margin){
+     const key=a.o.name+'/'+a.id+' vs '+(b.part?b.o.name+'/':'')+b.id
+     worst[key]=Math.max(worst[key]||0,depth)
     }
    }
   }

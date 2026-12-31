@@ -11,13 +11,14 @@ const samples=kit.map((k,i)=>{
   let n=[j?18:8,j?8:4,j?13:6,j?10:5,j?15:6][i]
   for(let a=0;a<n;a++){
    let t=a*2*pi/n
-   pos(make(tray,'tray.'+i+'.'+j+'.'+a),r*Math.cos(t),r*Math.sin(t),(j?2036:2001)+(i===1?18:0),0,0,t)
+   const radius=i===1?(j?187:105):r
+   pos(make(tray,'tray.'+i+'.'+j+'.'+a),radius*Math.cos(t),radius*Math.sin(t),(j?2039.5:2001)+(i===1?16.86:0),0,0,t+(i===1?H:0))
   }
  }
  let obj=make(D,'K01.'+k)
  return {tray,obj}
 })
-const separators=ns(11,i=>{
+const separators=ns(21,i=>{
  let o=i?dd.divider.clone():dd.divider
  if(i)D.add(o)
  o.name='D.wall.'+i
@@ -132,7 +133,7 @@ return (t,state,f,u,pulse)=>{
  p+=389*f(78.1,79.25)+Math.min(372,335*Math.max(0,t-87.64))
  let count=0,items=[]
  separators.forEach((o,i)=>{
-  let x=(p+375*i+375)%4125-375;o.position.x=x;o.visible=x<3724
+  const x=p+375*(i-11);o.position.x=x;o.visible=x>=-375&&x<3724
  })
  const draw=303*f(85.38,86.96)
  const tail=180*f(80.22,83.66)
@@ -204,20 +205,21 @@ return (t,state,f,u,pulse)=>{
   const opening=pulse(a+.33,a+.56,a+.83,a+.99)
   for(let j=0;j<2;j++)dd['door'+i+j].position.x=(2*j-1)*72*opening
   const down=u(a+.56,a+.56+Math.sqrt(389/9810))
-  const bounce=u(a+.76,a+.86)
+  const bounce=u(a+.56+Math.sqrt(389/9810),a+.56+Math.sqrt(389/9810)+.045)
   let x=p>750*i?p+ox:750*i+ox
-  let y=-226+(oy+226)*f(a,a+.33),z=2039.5+pad-194.5*down*down+10*bounce*(1-bounce)
+  let y=-226+(oy+226)*f(a,a+.33),z=2039.5+pad-194.5*down*down+4905*.045**2*bounce*(1-bounce)
   let owner='gate '+(i+1)
   if(t>=a+.56)owner='chute '+(i+1)
-  if(t>=a+.86){count++;owner='pocket'}
+  if(t>=70.86+i*1.8){count++;owner='pocket'}
   const b=87.64+(3545-3389-ox)/335
   const entry=b+355/600
   const travelX=Math.min(3900,3545+600*(t-b))
-  const falling=u(entry,entry+.46)
+  const dz=[17,15,-97,-12,-95][i]
+  const falling=u(entry,entry+Math.sqrt((1735+pad-748.5-dz)/4905))
   if(t>=b){
-   const dx=0,dy=i===0?-47:oy,dz=[17,15,-97,-12,-95][i]
+   const dx=0,dy=i===0?-47:oy
    const foot=[21,55,30,37,28][i]
-   const ramp=clamp((travelX-3545-foot-24)/(355-foot-24))
+   const ramp=clamp((travelX-3575-foot)*Math.tan(24*pi/180)/110)
    x=travelX
    y=oy+(dy-oy)*f(b+.05,b+.38)
    z=1845+pad-110*ramp+(748.5+dz-1735-pad)*falling**2
@@ -232,8 +234,7 @@ return (t,state,f,u,pulse)=>{
    tilting.setFromAxisAngle(V(0,0,1),pi)
    obj.quaternion.copy(bag.quaternion).multiply(tilting)
   }
-  obj.visible=t<91.68
-  items.push([obj.name,owner,x,y,z])
+  if(obj.visible)items.push([obj.name,owner,x,y,z])
  }
 
  let follow=f(87.56,88.65),descend=f(88.53,89.61)

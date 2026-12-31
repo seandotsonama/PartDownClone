@@ -312,8 +312,8 @@ function step(now){
 }
 let cc=document.createElement('canvas'),ct=cc.getContext('2d',{alpha:false})
 let gauge
-window.line={
- overlaps(cell,pattern,hardware){gauge??=clearance(T,data,node,root);return gauge(cell,new RegExp(pattern),hardware&&new RegExp(hardware))},
+window.line={root,
+ overlaps(cell,pattern,hardware){gauge??=clearance(T,data,node,root);return gauge(cell,new RegExp(pattern),hardware&&new RegExp(hardware),pattern===undefined)},
  duration,shots,inspect(v){return stage(storyAt(v),'W').inspect()},clockAt,storyAt,
  status(){return {t,playing,manual,preset,rate,shot}},
  size(w,h){capture=true;play(false);resize(w,h);cc.width=ww;cc.height=hh},

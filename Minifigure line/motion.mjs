@@ -78,24 +78,28 @@ for(let [i,s] of sides.entries()){
  pivot(bb['blankbar'+i],-2400,s*64,1010)
  for(let k of sides)blank.push([torso(B,'B.blank.'+s+'.'+k,false),s,k])
 }
-stock(B,12,-2995,0,872,192,(p,i)=>torso(p,'B.raw.'+i,false),0,2*pi,-.44)
+stock(B,12,-2995,0,837,192,(p,i)=>torso(p,'B.raw.'+i,false),0,2*pi,-.44)
 stock(B,5,-2995,0,837,99,(p,i)=>torso(p,'B.rawInner.'+i,false),0,2*pi,-.19)
 for(let i of [-1,1]){
- for(let s of [-1,1])box(B,silver,-2827,64*i+18*s,951,94,12,6)
+ for(let s of [-1,1])box(B,silver,-2827,64*i+18*s,951,94,12,6).name='blankSupport'+i+'.'+s
 }
 
-let cleats=ns(6,i=>box(B,'#334e5e',0,0,0,11,193,25,0,-25*pi/180))
+const cleats=ns(16,i=>{
+ const o=box(B,'#334e5e',0,0,0,11,193,25,0,-25*pi/180)
+ o.name='cleat'+i
+ return o
+})
 let incparts=ns(10,i=>torso(B,'B.incline.'+i))
-const hose=[[-1188,0,1205],[-1093,0,1245],[-986,0,1238],[-895,0,1141],[-869,0,1028]]
+const hose=[[-1210.3895,0,1227.0361],[-1105,0,1276],[-1015,0,1241],[-994,0,1120],[-994,0,1067]]
 const hc=new T.CatmullRomCurve3(hose.map(a=>V(...a)))
 tube(B,clear,hose,54,50,26)
 for(let p of [0,.96]){
  let q=hc.getPointAt(p),n=hc.getTangentAt(p)
  let ring=mesh(B,new T.TorusGeometry(54,6,8,44),silver);ring.position.copy(q);ring.quaternion.setFromUnitVectors(V(0,0,1),n)
 }
-for(let s of sides)box(B,silver,-700,s*43,937,259,11,28)
-box(B,dk,-706,0,917,227,86,14)
-stock(B,11,-871,0,1001,193,(p,i)=>torso(p,'B.orient.'+i),0,2*pi,-.54)
+for(let s of sides)box(B,silver,-700,s*43,937,259,11,28).name='orientRail'+s
+box(B,dk,-706,0,917,227,86,14).name='orientPlate'
+stock(B,11,-871,0,965,196,(p,i)=>torso(p,'B.orient.'+i),0,2*pi,-.54)
 let item=torso(B,'B01.torso'),beam=tube(B,new T.MeshBasicMaterial({color:'#21ccff'}),[[-580,-61,985],[-557,-32,985],[-540,-12,985]],1.8)
 let flash=dot(B,new T.MeshBasicMaterial({color:'#5bedff'}),-540,-11,985,4.8)
 const halo=add(B,new T.PointLight(0x23ceff,3800,75,1.8));pos(halo,-539,-30,985)
@@ -105,7 +109,7 @@ const hands=sides.map((s,i)=>copy(B,'hand'+i,'B01.hand'+i))
 const partner=upper(B,'B02')
 const parts=[item,...arms,...hands]
 const offsets=[[0,0,0],[-43.5,0,5],[43.5,0,5],[-43.5,0,-6.5],[43.5,0,-6.5]]
-box(B,dk,209,224,899,48,56,42)
+box(B,dk,209,224,899,48,56,42).name='bodySupport'
 for(let [i,s] of sides.entries()){
  pivot(bb['swing'+i],209+s*142.5,-99,882)
  for(let j=0;j<4;j++)pos(copy(B,'arm'+i,'B.armfeed.'+i+'.'+j),-190+87*s,210+51*j,925)
@@ -133,20 +137,22 @@ const carrying=(o,key,time)=>kin.pose(o,key,time)
 
 const hip=copy(C,'hip','C01.hip'),legs=sides.map((s,i)=>copy(C,'leg'+i,'C01.leg'+i))
 let drops=ns(4,i=>copy(C,'leg'+i%2,'C.hopper.'+i))
-for(let r=0;r<2;r++)stock(C,9+r*6,-2610,0,966,113+r*103,(p,i)=>copy(p,'leg'+i%2,'C.disk.'+r+'.'+i),0,2*pi,-.36)
+for(let r=0;r<2;r++)stock(C,9+r*6,-2610,0,965,113+r*91,(p,i)=>copy(p,'leg'+i%2,'C.disk.'+r+'.'+i),0,2*pi,-.36)
 stock(C,26,-2610,0,1001,290,(p,i)=>copy(p,'leg'+i%2,'C.rim.'+i),0,2*pi,-.43)
 for(let i of [-1,0,1]){
  for(let j=0;j<9;j++)pos(copy(C,i===0?'hip':i<0?'leg0':'leg1','C.supply.'+i+'.'+j),-1384-j*94,184+i*105,921)
 }
 let sets=ns(11,i=>lower(C,'C.belt.'+i))
-ns(5,i=>box(C,dk,-1360+i*123,198,914,108,101,16))
+box(C,silver,-1810,184,942.25,990,12,42.5).name='hipFeedRest'
+box(C,silver,-960,203,942.25,12,12,42.5).name='hipPickRest'
+ns(5,i=>box(C,dk,-1360+i*123,198,913,108,101,16).name='hipSupport'+i)
 pivot(cc.pickup,-960,203,921)
 const ms=Object.fromEntries(['0','1'].map(i=>{
  let key='piston'+i+'__3',o=data.instances.find(p=>p[0]==='C'&&p[1]===key)
  return [i,data.samples['64'][key]-o[4][0]]
 }))
 return function update(t,L){
- let u=(a,b)=>clamp((t-a)/(b-a)),f=(a,b)=>{let k=u(a,b);return k*k*k*(10+k*(6*k-15))},pulse=(a,b,c,d)=>f(a,b)-f(c,d)
+ let u=(a,b)=>clamp((t-a)/(b-a)),f=(a,b)=>{let k=u(a,b);return clamp(k*k*k*(10+k*(6*k-15)))},pulse=(a,b,c,d)=>f(a,b)-f(c,d)
  sign.visible=t<83.5||t>=95.6
  let state={}
  const feed=f(4.1,7.25),pickup=f(7.5,7.99),rise=f(8.06,8.59)
@@ -201,21 +207,30 @@ return function update(t,L){
 
  const beltRun=1098*clamp((t-24.87)/4.3)
  for(let [i,q] of cleats.entries()){
-  let s=(110*i+beltRun)%660
+  const s=110*(i-10)+beltRun
+  q.visible=s>=0&&s<660
   pos(q,-1790+.9063*s-7,0,924+.42262*s+1,0,-.4363)
  }
  incparts.forEach((o,i)=>{
-  let x=i*110+beltRun-412
-  if(x<0||x>1089){o.visible=false;return}
-  o.visible=true
-  if(x<660)pos(o,-1790+.9063*x-8,0,918+.42262*x,0,-.4363,0)
-  else{let v=hc.getPointAt(clamp((x-660)/429));pos(o,v.x,v.y,v.z-26,0,(x-660)/107,0)}
+  const x=i*110+beltRun-385
+  o.visible=x>=55
+  if(x<660){
+   const u=x-330.5
+   pos(o,-1490+.9063078*u-3.381,0,1042+.4226183*u+7.25+5*clamp((x-560)/100),0,-25*pi/180)
+  }else if(x<1060){
+   const v=hc.getPointAt((x-660)/400)
+   const turn=clamp((x-660)/160),angle=-25*pi/180*(1-turn)
+   pos(o,v.x-37*Math.sin(angle),v.y,v.z-37*Math.cos(angle)-65*clamp((x-976)/84),0,angle,H*turn)
+  }else{
+   const a=(x-1060)*2*pi/770
+   pos(o,-871-123*Math.cos(a),-123*Math.sin(a),965,0,0,H+a)
+  }
  })
  const tx=-540+350*f(32.65,33.39)+399*f(37.02,37.58)
  const ty=154*pulse(33.42,33.96,36.44,37.01)
  const turn=pi*(1-f(30.45,32.27)),load=63*(1-f(29,29.87))
  pos(bb.bnest,tx,ty,920,0,0,turn)
- pos(bb.bgrip,-540,0,985+load+92*f(29.94,30.46))
+ pos(bb.bgrip,-540,0,985+load+82*f(29.94,30.46))
  halo.visible=flash.visible=beam.visible=t>=30.37&&t<32.6
  bb.hold1.position.z=-46*pulse(34,34.36,36.09,36.41)
  pos(bb.hold2,-164*f(44.98,45.49),0,-46*pulse(37.79,38.28,44.61,44.97))
@@ -278,10 +293,13 @@ return function update(t,L){
  const mid=out.position.clone().lerp(partner.position,.5)
  Object.assign(state,{torsoX:tx,torsoY:ty,bodySupport,upperX:mid.x,upperY:mid.y,upperZ:mid.z})
 
- drops.forEach((o,i)=>{let a=(t*.91+i/4)%1;pos(o,-2610+61*Math.sin(i*2.4),Math.cos(i*2.4)*51,1260-246*a*a,0,.21*a,i*.4)})
+ drops.forEach((o,i)=>{
+  const elapsed=Math.max(0,t-49.2-i*.6)
+  pos(o,-2610+(i%2?27:-27),i<2?-24:24,Math.max(994.5,1260-4905*elapsed**2))
+ })
  let loadC=pulse(52.42,53.19,54.24,55.04),cY=203*(1-f(53.15,54.45)),retC=f(55.12,55.82)
  let cX=-960
- pos(cc.pickup,cX,cY,921+120*loadC+6*f(54.22,55)+156*retC+46*(1-f(52.03,52.44)))
+ pos(cc.pickup,cX,cY,921+120*loadC+6*f(54.22,55.04)+156*retC+46*(1-f(52.03,52.42)))
  cc.pickup.position.y+=230*f(55.49,56.17)
  cc.clamp.position.y=-183*(1-f(55.39,55.95))
  cc.follower.position.y=cc.pickup.position.y-203
@@ -292,7 +310,7 @@ return function update(t,L){
  const tray=187*f(60.58,60.92)
  const cx=cX+tray,cy=cY-242*transfer,cz=921+120*loadC+6*f(54.22,55.04)
  pos(cc.nest,0,-242*transfer,0)
- pos(cc.hiprest,0,-242*transfer,-47*f(58.5,59.45))
+ pos(cc.hiprest,0,77*f(58.5,59.45),0)
  if(ct<0)pos(hip,cx,cy,cz)
  else carrying(hip,'C0',ct)
  for(let [i,s] of sides.entries()){
@@ -317,14 +335,15 @@ return function update(t,L){
   jawsAt:[gripX,gripY,gripZ,rot,opened],
   holders:[bb.blankbar0,bb.blankbar1].map(o=>[o.position.toArray(),o.quaternion.toArray()]),
   pads:[aa.ap1,aa.ap2].map(o=>o.position.toArray()),
-  heads:heads.map(o=>[o.name,...o.position.toArray()]),
+  hopper:drops.map(o=>o.position.toArray()),
+  heads:heads.filter(o=>o.visible).map(o=>[o.name,...o.position.toArray()]),
   armMoves:sides.map((s,i)=>bb['shoulder'+i].position.x),
   pose:out.quaternion.toArray(),tilt:hip.quaternion.toArray(),other:partner.position.toArray(),
   blanks:blank.map(([o])=>o.position.toArray()),lanePositions:lanes.flat().map(o=>o.position.toArray()),
   tools:[aa.ap1.position.z,aa.ap2.position.z,bb.bp.position.z],film:[state.web,state.rollAngle],
   owner:[headOwners[0],t<35.31?'shoulder slides':'body',t<40.12?'spiral or stop':t<41.53?'swing':t<43.91?'wrist guide':'body',t<52.42?'locators':t<55.04?'pickup':t<60.92?'fixture':t<63.22?'belt':'tote'],
   slides:sides.map((s,i)=>cc['piston'+i].position.x),arms:arms.map(o=>o.position.toArray()),hands:hands.map(o=>o.position.toArray()),body:item.position.toArray(),
-  hip:hip.position.toArray(),legs:legs.map(o=>o.position.toArray()),press:state.press,
+  legTool:cc.pickup.position.toArray(),hip:hip.position.toArray(),legs:legs.map(o=>o.position.toArray()),press:state.press,
   pocket:state.pocket,joins:[
    ...t>=35.31?['B01.torso + B01.arm0 + B01.arm1']:[],
    ...t>=43.91?['B01 + B01.hand0 + B01.hand1']:[],

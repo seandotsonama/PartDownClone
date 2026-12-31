@@ -12,12 +12,13 @@ const p=await b.newPage({viewport:{width:1440,height:900},offline:true})
 p.on('console',msg=>{if(['error','warning'].includes(msg.type()))console.log(msg.text().slice(0,500))})
 let errors=[];p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
 let external=[];p.on('request',r=>{if(/^http/.test(r.url()))external.push(r.url())})
-await p.goto(pathToFileURL('Minifigure Line.html').href)
+const viewer=mode==='check'?path:'Minifigure Line.html'
+await p.goto(pathToFileURL(viewer).href)
 await p.waitForFunction(()=>window.line!=null,null,{timeout:12000})
 console.log('viewer ready',await p.evaluate(()=>line.calls))
-if(mode==='test'){
- await (await import('./test.mjs')).check(p,path)
-}else{
+await (await import('./test.mjs')).check(p,mode==='test'?path:null,viewer)
+assert.deepEqual(errors,[]);assert.deepEqual(external,[])
+if(mode==='proof'||mode==='movie'){
  let w=mode==='proof'?864:1920
  await p.evaluate(w=>line.size(w,w*9/16),w)
  const frame=async t=>Buffer.from(await p.evaluate(v=>line.render(v),t),'base64')
