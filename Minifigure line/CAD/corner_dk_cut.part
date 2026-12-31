@@ -1,0 +1,14 @@
+partdown 2
+part "Corner Dk Cut" {
+  material "Anodized aluminium"
+  color "#284655"
+  param w: length = 65
+  param h: length = 63
+  param dep: length = 76
+  param rad: length = 5
+  param edge: length = 2
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  finish = chamfer(edges(solid.top + solid.bottom, solid.sides), edge)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

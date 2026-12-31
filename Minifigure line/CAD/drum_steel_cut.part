@@ -1,0 +1,12 @@
+partdown 2
+part "Drum Steel Cut" {
+  material "Anodized aluminium"
+  color "#617f90"
+  param w: length = 18
+  param h: length = 24
+  param edge: length = 0.6
+  sketch outline on xy { face = circle(d: w) }
+  solid = extrude(outline, h)
+  finish = chamfer(edges(solid.top + solid.bottom, solid.sides), edge)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

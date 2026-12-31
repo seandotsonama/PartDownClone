@@ -1,0 +1,11 @@
+partdown 2
+part "Block Mint" {
+  material "Polymer"
+  color "#72f5cb"
+  param w: length = 145
+  param h: length = 10
+  param dep: length = 3
+  sketch outline on xy { face = rect(w, dep) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

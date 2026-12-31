@@ -1,0 +1,12 @@
+partdown 2
+part "Corner Rail" {
+  material "Anodized aluminium"
+  color "#7c9caa"
+  param w: length = 410
+  param h: length = 20
+  param dep: length = 74
+  param rad: length = 4
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

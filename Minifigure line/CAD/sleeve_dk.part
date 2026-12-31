@@ -1,0 +1,11 @@
+partdown 2
+part "Sleeve Dk" {
+  material "Anodized aluminium"
+  color "#284655"
+  param w: length = 680
+  param h: length = 26
+  param rad: length = 656.88
+  sketch outline on xy { face = circle(d: w) - circle(d: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

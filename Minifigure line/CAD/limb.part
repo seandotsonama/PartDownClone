@@ -1,0 +1,13 @@
+partdown 2
+part "Limb" {
+  material "Polymer"
+  color "#f8f9ef"
+  param dia: length = 21
+  param h: length = 43
+  sketch plan on xy { disk = circle(d: dia) }
+  sleeve = extrude(plan, h)
+  trim = chamfer(edges(sleeve.top + sleeve.bottom, sleeve.sides), 2.2)
+  frame wrist = place(origin: [0, 0, 0], z: [0, 0, -1], x: [1, 0, 0])
+  bore = hole(wrist, at: [0, 0], d: 9, depth: 14)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

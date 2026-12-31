@@ -1,0 +1,15 @@
+partdown 2
+part "Grasp" {
+  material "Polymer"
+  color "#ffc429"
+  param dia: length = 23
+  param h: length = 15
+  sketch front on xy {
+    ring = circle(d: dia) - circle(d: 13)
+    gap = rect(10, 14, center: [0, -10])
+    profile = ring - gap
+  }
+  palm = extrude(front, h)
+  trim = chamfer(edges(palm.top + palm.bottom, palm.sides), 0.7)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

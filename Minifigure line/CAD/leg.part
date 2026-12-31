@@ -1,0 +1,14 @@
+partdown 2
+part "Leg" {
+  material "Polymer"
+  color "#f8f9ef"
+  param w: length = 27
+  param dep: length = 32
+  param h: length = 60
+  sketch plan on xy { footprint = rect(w, dep, corner: 2.5) }
+  leg = extrude(plan, h)
+  trim = chamfer(edges(leg.top + leg.bottom, leg.sides), 1)
+  frame pivot = place(origin: [w / 2, 0, h - 12], z: [1, 0, 0], x: [0, 1, 0])
+  bore = hole(pivot, at: [0, 0], d: 12)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

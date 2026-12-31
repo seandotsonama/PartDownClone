@@ -1,0 +1,11 @@
+partdown 2
+part "Silicone" {
+  material "Polymer"
+  color "#ff887a"
+  param dia: length = 51
+  param h: length = 32
+  sketch plan on xy { footprint = circle(d: dia) }
+  pad = extrude(plan, h)
+  tip = chamfer(edges(pad.bottom, pad.sides), 12)
+  frame root = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,14 @@
+partdown 2
+part "Corner Black Cut" {
+  material "Anodized aluminium"
+  color "#122e3d"
+  param w: length = 74
+  param h: length = 8
+  param dep: length = 65
+  param rad: length = 4
+  param edge: length = 1
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  finish = chamfer(edges(solid.top + solid.bottom, solid.sides), edge)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

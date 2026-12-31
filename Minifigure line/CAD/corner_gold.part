@@ -1,0 +1,12 @@
+partdown 2
+part "Corner Gold" {
+  material "Polymer"
+  color "#ffb108"
+  param w: length = 426
+  param h: length = 3
+  param dep: length = 13
+  param rad: length = 2
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

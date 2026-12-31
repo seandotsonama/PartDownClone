@@ -1,0 +1,11 @@
+partdown 2
+part "Block Alu" {
+  material "Anodized aluminium"
+  color "#d7e3e7"
+  param w: length = 42
+  param h: length = 1200
+  param dep: length = 42
+  sketch outline on xy { face = rect(w, dep) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}

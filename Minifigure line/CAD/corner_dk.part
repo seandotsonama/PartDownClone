@@ -1,0 +1,12 @@
+partdown 2
+part "Corner Dk" {
+  material "Anodized aluminium"
+  color "#284655"
+  param w: length = 23
+  param h: length = 105
+  param dep: length = 18
+  param rad: length = 4
+  sketch outline on xy { face = rect(w, dep, corner: rad) }
+  solid = extrude(outline, h)
+  frame root = place(origin: [0, 0, h / 2], z: [0, 0, 1], x: [1, 0, 0])
+}
