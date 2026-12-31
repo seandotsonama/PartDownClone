@@ -19,6 +19,8 @@ The included viewers run offline. You can watch the MP4s without installing CAD 
 
 ## Make your own model
 
+Use the [current standalone skill ZIP](partdown-animation.zip) for new animations and revisions. Its starter checks every cycle for interference, missing parts and required contacts before accepting the viewer or recording a film. Add the checks for your specific mechanism using the [physics contract](partdown-animation/references/run.md#required-checks-for-a-custom-scene). The earlier release contains the original worked examples.
+
 Start with two small text files. [SKILL.md](partdown-animation/SKILL.md) teaches the model the Partdown syntax, motion workflow and checks. [Partdown-prompt.md](Partdown-prompt.md) is the job request. Replace its bracketed brief with your description. Include dimensions, units, what stays fixed, what moves, the operating sequence and anything the model must preserve.
 
 | Where you work | How to give the model the instructions |

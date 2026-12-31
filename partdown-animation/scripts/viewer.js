@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {verifyMotion} from './scripts/physics.mjs'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
@@ -29,7 +30,11 @@ function mesh(body,color) {
 function inspectPart({cad,mesh,root}){
   const [name,part]=Object.entries(cad)[0]
   const color=part.source.match(/\bcolor\s+"(#[\da-fA-F]{6})"/)?.[1]||'#668594'
-  for(const b of part.bodies)root.add(mesh(b,color))
+  for(const [i,b] of part.bodies.entries()){
+    const solid=mesh(b,color)
+    solid.name=name+'-'+(i+1)
+    root.add(solid)
+  }
   const box=new T.Box3().setFromObject(root)
   const center=box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3())
   const r=size.length()
@@ -137,6 +142,12 @@ resize()
 requestAnimationFrame(tick)
 const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{alpha:false})
 window.studio={duration,highlights:highlights??[[0,duration,0,1]],title,seek,
+  checkMotion(){
+    play(false)
+    const report=verifyMotion(root,model,create===inspectPart)
+    seek(0)
+    return report
+  },
   capture(t,view,width,speed=1){
     if(!filming){
       play(false)
