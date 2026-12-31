@@ -169,7 +169,8 @@ def load_assembly(path):
         instances.append(node)
 
     measure_frames(path.resolve().parent, '\n'.join(declarations), mounts)
-    return dict(title=contract['name'], instances=instances, axes=axes, poses=poses), designs
+    checked = any(c['kind'] == 'no_collisions' and not c['components'] for c in contract['checks'])
+    return dict(title=contract['name'], instances=instances, axes=axes, poses=poses, checked=checked), designs
 
 
 def load_motion(assembly, path):
@@ -180,7 +181,8 @@ def load_motion(assembly, path):
         if not poses:
             assembly['poses']['default'] = {}
             poses = ['default']
-        motion = dict(timeline=[[i*2, name, name] for i, name in enumerate(poses)] + [[len(poses)*2, poses[0]]])
+        motion = dict(timeline=[[i*2, name, name] for i, name in enumerate(poses)] + [[len(poses)*2, poses[0]]],
+                      physics=dict(hz=120, maxTravel=1.5, tolerance=0, contacts=[]))
     timeline = motion.get('timeline') if isinstance(motion, dict) else None
     if not isinstance(timeline, list) or len(timeline) < 2:
         raise SystemExit('The motion timeline must start at zero and have an end time.')

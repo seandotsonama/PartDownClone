@@ -1,6 +1,6 @@
 # Run the starter or adapt it
 
-The starter handles CAD export, browser packaging, viewer controls, frame capture and encoding. The swing clamp uses a Partdown assembly and a [motion timeline](../assets/clamp/motion.json). It runs without project-specific JavaScript.
+The starter handles CAD export, browser packaging, mandatory physics checks, viewer controls, frame capture and encoding. The swing clamp uses a Partdown assembly and a [motion timeline](../assets/clamp/motion.json). It runs without project-specific JavaScript.
 
 ## Runtime
 
@@ -8,7 +8,7 @@ The finished HTML opens directly in a WebGL 2 browser. The films play without th
 
 | Tool | Purpose | Tested configuration |
 |---|---|---|
-| [PartUp](https://github.com/pzfreo/partup/tree/v0.2.23) | Partdown 2 validation, assembly contract, placements and STEP | `partup` 0.2.23 on PATH |
+| [PartUp](https://pypi.org/project/partup/0.2.23/) | Partdown 2 validation, assembly contract, placements and STEP | `partup` 0.2.23 on PATH |
 | [FreeCAD](https://www.freecad.org/) | STEP input and tessellation | FreeCAD 1.1.4 Python 3.11 with `FreeCAD`, `Part` and `MeshPart` |
 | Node.js, Three.js and esbuild | Bundle the local viewer | Node 25.9.0, Three.js 0.186.1 and esbuild 0.28.2 |
 | Playwright and Chromium | Render deterministic browser frames | Playwright 1.64.1 with a local headless Chromium and WebGL 2 |
@@ -60,7 +60,7 @@ node scripts/record.mjs full
 node scripts/record.mjs highlights
 ```
 
-Expected clamp outputs are ten STEP files in `build/STEP/`, one offline viewer, `build/full.mp4` with 270 frames and `build/highlights.mp4` with 247 frames. The 9 s full film uses the overview. The 8.23 s cut changes views and accelerates the return to 1.25×. The recorder checks decoded frame count, dimensions, duration, frame rate, codec and pixel format. Inspect the movies visually as well.
+Expected clamp outputs are ten STEP files in `build/STEP/`, one offline viewer, `build/full.mp4` with 270 frames and `build/highlights.mp4` with 247 frames. The 9 s full film uses the overview. The 8.23 s cut changes views and accelerates the return to 1.25×. The builder checks the candidate viewer in offline Chromium before replacing the HTML. The recorder repeats that check before proofs, full movies and highlights, then checks decoded frame count, dimensions, duration, frame rate, codec and pixel format. Run `node scripts/record.mjs check` to validate an existing build without recording. Inspect the movies visually as well.
 
 ## Adapt to another description
 
@@ -80,7 +80,17 @@ Edit [motion.json](../assets/clamp/motion.json) in the project root and rerun th
 - `title`, `cameras` and `highlights` are optional. The camera and cut formats are listed below. Without a motion file the viewer previews the named poses in source order and returns to the first, spending two seconds per transition. An assembly without poses stays at its declared position.
 - To extend only the seated hold by half a second, add 0.5 s to every timeline time and cut boundary from 5.1 s onward. Keep the earlier times and all poses unchanged.
 
-From the skill root with the same tools and local `node_modules`, run `node tests/clamp.mjs`. The test builds two clean copies and opens them offline. One uses the original slotted workpiece. The other uses a rectangular workpiece with the same volume as the arm. It compares all twelve meshes against PartUp in three poses and checks mid-swing clearance, seated contact, backward seeking and return. These samples do not establish continuous collision clearance.
+## Required checks for automatic assemblies
+
+Every timeline entry is a physics event. The [shared checker](../scripts/physics.mjs) measures the actual solids throughout the cycle, including the intervals around those events and the film cuts. A supplied `motion.json` needs a `physics` object. See the [clamp settings](../assets/clamp/motion.json) for a complete example.
+
+- Set `hz`, `maxTravel` and `tolerance` in samples per second, mm per sample and mm. Derive them from the motion and geometry. A preview with no motion file uses 120 Hz, 1.5 mm maximum travel, zero tolerance and no approved fits. Supply the actual contact requirements before delivery.
+- List each required vertical contact in `contacts`. Use `part` for the upper solid and `on` for its support. Use an empty list only for a mechanism with no required contact. A single solid uses its PartUp instance ID. For multiple solids append `#1`, `#2` and so on to the instance ID.
+- For a centered vertical clamp add its seated `pose`, cylindrical `joint` and required swing `clearance` in mm. Zero lift must correspond to contact and zero angle to alignment. The checks follow the pose through a hold and test penetration, missed contact and a disappearing part.
+- `fixedFits` lists individual rigid pairs with overlapping bounds. They require the assembly-wide PartUp `check no_collisions()`, the same rigid mounting and an unchanged relative transform. In `shafts`, specify a vertical `shaft`, its concentric `bores` and adjacent solids under `beside`. The fit check uses the shaft's bottom journal, upper shoulder, bore radii and offsets measured from the local Z axes.
+- Use a custom scene for other contact geometries, material transfers, free motion, joins or any step needing additional checks. Keep the same full-cycle tests. Never disable a check to make an interference disappear.
+
+From the skill root with the same tools and local `node_modules`, run `node tests/clamp.mjs`. The test builds two clean copies and opens them offline. One uses the original slotted workpiece. The other uses a rectangular workpiece with the same volume as the arm. It compares all twelve meshes against PartUp in three poses, checks mid-swing clearance, seated contact, backward seeking and return, and verifies that the intended faults were detected. These samples do not establish continuous collision clearance.
 
 ## Custom scene contract
 
@@ -101,9 +111,33 @@ Return an object with these fields.
 | `update(t)` | Set every relevant transform, owner, visibility and effect at absolute time `t`. Return a short live measurement or count. The first pose must have visible geometry. |
 | `cameras` | Entries `[label, [eyeX,eyeY,eyeZ], [lookX,lookY,lookZ]]`. Camera zero is the full-cycle view. |
 | `highlights` | Shots `[startSeconds, endSeconds, zeroBasedCameraIndex, playbackRate]`. For example `[30, 50, 1, 4]` uses the second camera to show 20 simulated seconds in five seconds. |
+| `physics` | Required for every custom scene. See the contract below. The built-in one-part inspection checks that the subject remains fixed. |
 | `floorZ` | Optional elevation of the shadow receiver. Set it below the lowest moving feature. |
 
-Use model-specific assertions in the scene or a separate check. The recorder's seek comparison checks the readout only. Validate physical poses independently. For large jobs avoid duplicating detailed assemblies and their part meshes. Export one indexed mesh per distinct part, instance it by ID, and keep the assembly transforms in a separate data file. Preserve source, license and material information with external meshes.
+## Required checks for a custom scene
+
+The [assembly checks](../scripts/physics.mjs) demonstrate how to supply measurements and reversible faults. Give each physical mesh under `root` a unique, stable `name`. Keep the same mesh and vertex correspondence across the cycle. Reuse geometry across mesh objects. Keep individual workpiece IDs even for simultaneous moves. The starter expects a separate mesh per solid. If a renderer uses GPU instancing, remeshing or a solver outside the viewer, supply equivalent checks on the actual instances and geometry before export.
+
+The [checker](../scripts/physics.mjs) advances `update(t)` without drawing. It measures world vertices, checks pairs, looks for crossings between disjoint endpoints and compares event snapshots on reverse seek and reset. Its interval test interpolates bounds linearly. Curved, deforming and very fast motion needs a sufficiently fine step or a separate continuous test. Keep the physical geometry present during cutaways. Validate changes in shape, process timing, contact and ownership in the scene. A general mesh check cannot infer what a tool is meant to do.
+
+Return the following in `physics` for every custom scene.
+
+| Field | Required behavior |
+| --- | --- |
+| `events`, `hz`, `maxTravel` | List every process transition in seconds. Stages, shot boundaries, start and end are also tested. Set the rate to at least 60 Hz, the default. Limit each vertex's travel per sample in mm. Choose the rate and bound from speed, radius, relative motion and the smallest clearance feature. The clamp uses 120 Hz and 1.5 mm. |
+| `tolerance` | Maximum justified numerical contact error in mm. The clamp uses 0.02 mm. Derive this for the new geometry. |
+| `active(id,t)` | Optional. Return true over the mesh's actual lifetime. Default is always present. Unexpected disappearance fails. Keep stock, held and joined parts active until their real exit. |
+| `refine(a,b,t,boxA,boxB)` | Optional. For overlapping bounds return measured signed surface separation in mm, positive for clearance. Unknown pairs and excessive penetration fail. For a fixed fit verified in CAD, confirm the relative transform stays fixed. For a moving fit, check the bore, axis and depth. Never return a blanket zero. |
+| `inspect(t,boxes)` | Assert operation-specific invariants using actual poses. `boxes` maps active IDs to world bounds. Throw on failure. Return JSON data containing the three fields below and any other state required for deterministic seek comparisons, such as owners, active grips, joint membership and counts. |
+| `faults` | Supply cases of the form `{at, inject, expect}` for each applicable failure mode. At the given time in seconds, `inject()` temporarily changes the evaluated pose or process and returns a function to undo it. `expect` is the specific expected error prefix. The checker verifies the fault and restores the original state. |
+
+The return value of `inspect` must include all three fields. Use empty collections only for mechanisms that lack the corresponding operation.
+
+- **contacts** maps each contact required at this instant to its measured signed gap in mm. Select expected contacts from the process schedule so a missed contact still gets measured. Check overlap of the actual contact patches, approach direction and force constraints supplied in the brief. A zero gap on one axis alone cannot prove contact.
+- **completed** lists unique IDs of irreversible operations observed on the parts, such as a deposited mark, first weld or sealed edge. Retain the history for this cycle after discharge. A duplicate or missing completion fails. Check expected times, actual geometry and participating IDs in `inspect`. Keep temporary states such as jaw closure separate.
+- **flights** maps each freely falling ID to `{origin, velocity, seconds, center}`. Use measured world centers of mass in mm, release velocity in mm/s, and elapsed physical seconds from release. The checker tests free motion under 9,810 mm/s² down world Z. Use independent release data. After impact check contact, separation, rebound and eventual rest against the surrounding solids. For different units or gravity, convert the measurements or implement the corresponding equation and verify the changed model.
+
+Read the check summary in the build log. A failure must stop final export. Resolve the reported contact or missing evidence, rebuild and repeat the checks. Keep the original approved output separate until the new viewer and movies pass. Include the check code, results, allowed contacts and coverage limits with each handoff.
 
 ## Recover from failures
 

@@ -15,6 +15,7 @@ try {
   for(const equal of [false,true]){
     const cwd=join(temp,equal?'equal':'original')
     cpSync(new URL('../assets/clamp/',import.meta.url),cwd,{recursive:true})
+    cpSync(resolve('scripts'),join(cwd,'scripts'),{recursive:true})
     symlinkSync(resolve('node_modules'),join(cwd,'node_modules'),'junction')
     if(equal){
       const arm=JSON.parse(execFileSync('partup',['info','Partdown/arm.part','--json'],{cwd}))
@@ -27,7 +28,12 @@ part "Equal volume workpiece" {
   frame base = place(origin: [0,0,0], z: [0,0,1], x: [1,0,0])
 }`)
     }
-    execFileSync(process.env.FCPY,['-B',resolve('scripts/build.py')],{cwd,stdio:'inherit'})
+    const log=execFileSync(process.env.FCPY,['-B','scripts/build.py'],{cwd,encoding:'utf8'})
+    const checks=JSON.parse(log.match(/Motion checks passed (.*)/)[1])
+    assert.equal(checks.bodies,12)
+    assert(checks.hz>=120 && checks.samples>=1081 && checks.reverseSeeks>=28 && checks.contacts>checks.samples)
+    assert.deepEqual(checks.detected.sort(),['Interference between blank and pad','Missed contact pad on blank','Visibility mismatch for blank'])
+    console.log(checks)
     const path=join(cwd,'Partdown/clamp.asm')
     const input=[[90,18],[0,18],[0,0]].map(([swing,lift],id)=>
       JSON.stringify({id,op:'assembly_integrate',params:{path,overrides:{swing,lift}}})+'\n').join('')

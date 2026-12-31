@@ -1,4 +1,4 @@
 Swing clamp | Custom Partdown 2 example
 This fixture illustrates the cylindrical joint in the PartUp examples.
 https://github.com/pzfreo/partup/blob/main/examples/pair.asm
-The dimensions, views and nine-second sequence are illustrative. The clamp travels 18 mm and swings 90 degrees. The playback test checks endpoint contact and nominal joint travel. It does not calculate force or validate a real fixture.
+The dimensions, views and nine-second sequence are illustrative. The clamp travels 18 mm and swings 90 degrees. The animation checks travel, pad contact, guide clearance and part visibility across the cycle. It does not calculate force or validate a real fixture.

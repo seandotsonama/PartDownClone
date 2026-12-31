@@ -12,6 +12,21 @@
     [8.35, "open", "Open"],
     [9, "open"]
   ],
+  "physics": {
+    "hz": 120, "maxTravel": 1.5, "tolerance": 0.02,
+    "contacts": [
+      {"part": "blank", "on": "plate"},
+      {"part": "pad", "on": "blank", "pose": "seated", "joint": "clamp", "clearance": 18}
+    ],
+    "fixedFits": {
+      "arm": ["shoe", "spindle"],
+      "guide": ["screws[0]", "screws[1]", "screws[2]", "screws[3]"],
+      "plate": ["screws[0]", "screws[1]", "screws[2]", "screws[3]"]
+    },
+    "shafts": [
+      {"shaft": "spindle", "bores": ["guide", "collar"], "beside": ["screws[0]", "screws[1]", "screws[2]", "screws[3]"]}
+    ]
+  },
   "cameras": [
     ["Overview", [268, -315, 262], [36, 9, 42]],
     ["Contact", [192, -155, 112], [77, 0, 48]],

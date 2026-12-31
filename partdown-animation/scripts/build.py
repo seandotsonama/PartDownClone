@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 import FreeCAD
 import Part
@@ -99,7 +100,11 @@ def build():
     html = (scripts / 'viewer.html').read_text(encoding='utf-8')
     html = html.replace('__DATA__', base64.b64encode(payload).decode())
     html = html.replace('__APP__', result.stdout.replace('</script', r'<\/script'))
-    Path('build/Viewer.html').write_text(html, encoding='utf-8')
+    with TemporaryDirectory(dir='build') as folder:
+        candidate = Path(folder) / 'Viewer.html'
+        candidate.write_text(html, encoding='utf-8')
+        subprocess.run(['node', str(scripts / 'record.mjs'), 'check', str(candidate)], check=True)
+        candidate.replace('build/Viewer.html')
     print(f'Built {count} verified STEP exports and build/Viewer.html')
 
 

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {assemblyPhysics,verifyMotion} from './scripts/physics.mjs'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
@@ -38,7 +39,11 @@ function partColor(part){
 }
 function inspectPart({cad,mesh,root}){
   const [name,part]=Object.entries(cad)[0]
-  for(const b of part.bodies)root.add(mesh(b,partColor(part)))
+  for(const [i,b] of part.bodies.entries()){
+    const solid=mesh(b,partColor(part))
+    solid.name=name+'-'+(i+1)
+    root.add(solid)
+  }
   const cameras=cameraViews(root,'Orbit')
   return {title:part.source.match(/\bpart\s+"([^"]+)"/)?.[1]||name,duration:8,
     stages:[[0,'Part inspection']],cameras,highlights:[[0,4,0,1],[4,6,1,1],[6,8,2,1]],
@@ -65,6 +70,7 @@ function playAssembly({cad,mesh,root}){
       templates.set(bodies,group)
     }
     const object=templates.get(bodies).clone()
+    object.children.forEach((body,i)=>{body.name=bodies.length===1?id:id+'#'+(i+1)})
     object.name=id
     object.userData.file=file
     objects.set(id,object)
@@ -108,7 +114,9 @@ function playAssembly({cad,mesh,root}){
     return metrics.join('   /   ')||instances.length+' components'
   }
   update(0)
-  return {title:motion.title||assembly.title,duration:timeline.at(-1)[0],stages,update,
+  root.updateMatrixWorld(true)
+  const physics=assemblyPhysics(assembly,motion,objects,drives)
+  return {title:motion.title||assembly.title,duration:timeline.at(-1)[0],stages,update,physics,
     cameras:motion.cameras??cameraViews(root,'Overview'),highlights}
 }
 const model=create({T,cad,mesh,root})
@@ -208,6 +216,12 @@ resize()
 requestAnimationFrame(tick)
 const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{alpha:false})
 window.studio={duration,highlights:highlights??[[0,duration,0,1]],title,seek,root,
+  checkMotion(){
+    play(false)
+    const report=verifyMotion(root,model,create===inspectPart)
+    seek(0)
+    return report
+  },
   capture(t,view,width,speed=1){
     if(!filming){
       play(false)
